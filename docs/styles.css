@@ -187,24 +187,20 @@ a {
 .puck-video-intro {
   position: relative;
   z-index: 2;
-  transition: opacity 80ms linear;
 }
 
 .puck-video-loop {
   position: absolute;
   inset: 0;
   z-index: 1;
-  opacity: 0;
-  transition: opacity 80ms linear;
 }
 
 .hero-puck.is-looping .puck-video-intro {
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
 .hero-puck.is-looping .puck-video-loop {
-  opacity: 1;
   z-index: 2;
 }
 

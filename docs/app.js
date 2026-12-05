@@ -62,11 +62,9 @@
         handedOff = true;
         materializePane();
         puckLoop.loop = true;
-        if (puckLoop.paused) {
-          puckLoop.currentTime = 0;
-          puckLoop.play().catch(() => {});
-        }
         heroPuck.classList.add('is-looping');
+        puckLoop.currentTime = 0;
+        puckLoop.play().catch(() => {});
       };
 
       const startSyncedIntro = () => {
