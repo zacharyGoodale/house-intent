@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from ha_jev.models import ClarifySpec, Outcome, PlanItem, ServiceCall
-from ha_jev.policy import Pending, SessionSnapshot
+from house_intent.models import ClarifySpec, Outcome, PlanItem, ServiceCall
+from house_intent.policy import Pending, SessionSnapshot
 from tests.unit.helpers import calls_of, decide_for
 
 # Review S3: the Common Area group also drives the kitchen Pendant, so the living room addresses its own lights.
@@ -507,7 +507,7 @@ async def test_a_room_question_keeps_every_room_and_speaks_the_list_only_when_sh
                                                     "light_action": "turn_off"})
     assert d.reply_key == "R_WHICH_ROOM"
     assert {"living_room", "kitchen", "bedroom", "bathroom"} <= set(d.clarify.options)
-    from ha_jev.replies import render_template
+    from house_intent.replies import render_template
     assert render_template(d.reply_key, d.reply_params) == "Which room?"
 
 

@@ -1,0 +1,11 @@
+{
+  "domain": "house_intent",
+  "name": "House Intent",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://www.home-assistant.io/integrations/conversation/",
+  "requirements": [],
+  "dependencies": ["conversation", "stt", "tts", "websocket_api", "persistent_notification", "assist_satellite"],
+  "codeowners": [],
+  "iot_class": "local_push"
+}

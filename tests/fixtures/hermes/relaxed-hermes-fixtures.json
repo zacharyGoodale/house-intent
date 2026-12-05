@@ -1,0 +1,2799 @@
+{
+  "provenance": "Hand-authored synthetic contract cases; no live tools or audio. Tool payloads deliberately absent.",
+  "cases": [
+    {
+      "name": "missing_phase",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Water freezes.",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ]
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "strict_final",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Water freezes.",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "terminal_id_omitted",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Water freezes.",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ]
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "",
+        "strict_error": "Terminal classification changed"
+      }
+    },
+    {
+      "name": "analysis",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "analysis"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Hidden. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Hidden. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Hidden. "
+              }
+            ],
+            "phase": "analysis"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Water freezes.",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Water freezes.",
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Hidden. "
+                  }
+                ],
+                "phase": "analysis"
+              },
+              {
+                "id": "item_2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "future_phase",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "future_phase"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Hidden. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Hidden. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Hidden. "
+              }
+            ],
+            "phase": "future_phase"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Water freezes.",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Water freezes.",
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Hidden. "
+                  }
+                ],
+                "phase": "future_phase"
+              },
+              {
+                "id": "item_2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "user_role",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "user",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "User text. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "User text. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "user",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "User text. "
+              }
+            ]
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Water freezes.",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Water freezes.",
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "user",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "User text. "
+                  }
+                ]
+              },
+              {
+                "id": "item_2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "split_think",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "<th",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "ink>Secret. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "More.</th",
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "ink>Water freezes.",
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "<think>Secret. More.</think>Water freezes.",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "<think>Secret. More.</think>Water freezes."
+              }
+            ]
+          },
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "<think>Secret. More.</think>Water freezes."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "<think>Secret. More.</think>Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "unclosed_think",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes. <th",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "ink>Secret.",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Water freezes. <think>Secret.",
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes. <think>Secret."
+              }
+            ]
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes. <think>Secret."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes. ",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes. <think>Secret.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "explicit_reasoning",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "reasoning",
+            "status": "in_progress"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.reasoning_summary_text.delta",
+          "output_index": 0,
+          "item_id": "item_1",
+          "summary_index": 0,
+          "delta": "Synthetic hidden reasoning.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "reasoning",
+            "status": "completed"
+          },
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Water freezes.",
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Water freezes.",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "reasoning",
+                "status": "completed"
+              },
+              {
+                "id": "item_2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "separate_commentary",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "I will check. "
+              }
+            ],
+            "phase": "commentary"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "I will check. "
+              }
+            ],
+            "phase": "commentary"
+          },
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Water freezes.",
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Water freezes.",
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "I will check. "
+                  }
+                ],
+                "phase": "commentary"
+              },
+              {
+                "id": "item_2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        }
+      ],
+      "expected": {
+        "transcript": "I will check. Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "commentary_delta_and_item_done",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "commentary"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "I will check. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "I will check. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "I will check. "
+              }
+            ],
+            "phase": "commentary"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Water freezes.",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Water freezes.",
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "I will check. "
+                  }
+                ],
+                "phase": "commentary"
+              },
+              {
+                "id": "item_2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        }
+      ],
+      "expected": {
+        "transcript": "I will check. Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Water freezes.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "genuine_repeated_text",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "commentary"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Again. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Again. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Again. "
+              }
+            ],
+            "phase": "commentary"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Again.",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Again.",
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Again."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Again. "
+                  }
+                ],
+                "phase": "commentary"
+              },
+              {
+                "id": "item_2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Again."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        }
+      ],
+      "expected": {
+        "transcript": "Again. Again.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Again.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "same_sequence_duplicate",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Water freezes.",
+          "sequence_number": 2,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ]
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "",
+        "strict_error": "Invalid event sequence"
+      }
+    },
+    {
+      "name": "commentary_tool_answer",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "commentary"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "I will check. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "I will check. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "I will check. "
+              }
+            ],
+            "phase": "commentary"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "function_call",
+            "call_id": "call_1",
+            "status": "in_progress"
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "function_call",
+            "call_id": "call_1",
+            "status": "completed"
+          },
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 2,
+          "item": {
+            "id": "item_3",
+            "type": "function_call_output",
+            "call_id": "call_1",
+            "status": "in_progress"
+          },
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 2,
+          "item": {
+            "id": "item_3",
+            "type": "function_call_output",
+            "call_id": "call_1",
+            "status": "completed"
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 3,
+          "item": {
+            "id": "item_4",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 3,
+          "content_index": 0,
+          "item_id": "item_4",
+          "delta": "The canned value is seven.",
+          "sequence_number": 9,
+          "elapsed_ms": 900
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 3,
+          "content_index": 0,
+          "item_id": "item_4",
+          "text": "The canned value is seven.",
+          "sequence_number": 10,
+          "elapsed_ms": 1000
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 3,
+          "item": {
+            "id": "item_4",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "The canned value is seven."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 11,
+          "elapsed_ms": 1100
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "I will check. "
+                  }
+                ],
+                "phase": "commentary"
+              },
+              {
+                "id": "item_2",
+                "type": "function_call",
+                "call_id": "call_1",
+                "status": "completed"
+              },
+              {
+                "id": "item_3",
+                "type": "function_call_output",
+                "call_id": "call_1",
+                "status": "completed"
+              },
+              {
+                "id": "item_4",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "The canned value is seven."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 12,
+          "elapsed_ms": 1200
+        }
+      ],
+      "expected": {
+        "transcript": "I will check. The canned value is seven.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "The canned value is seven.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "legacy_text_delayed_tool",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "I will check. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "function_call",
+            "call_id": "call_1",
+            "status": "in_progress"
+          },
+          "sequence_number": 2,
+          "elapsed_ms": 2500
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "function_call",
+            "call_id": "call_1",
+            "status": "completed"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 2600
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 2,
+          "item": {
+            "id": "item_3",
+            "type": "function_call_output",
+            "call_id": "call_1",
+            "status": "in_progress"
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 2700
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 2,
+          "item": {
+            "id": "item_3",
+            "type": "function_call_output",
+            "call_id": "call_1",
+            "status": "completed"
+          },
+          "sequence_number": 5,
+          "elapsed_ms": 2800
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "The canned value is seven.",
+          "sequence_number": 6,
+          "elapsed_ms": 2900
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "I will check. The canned value is seven.",
+          "sequence_number": 7,
+          "elapsed_ms": 3000
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "I will check. The canned value is seven."
+              }
+            ]
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 3100
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "type": "function_call",
+                "call_id": "call_1",
+                "status": "completed"
+              },
+              {
+                "type": "function_call_output",
+                "call_id": "call_1",
+                "status": "completed"
+              },
+              {
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "I will check. The canned value is seven."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 9,
+          "elapsed_ms": 3200
+        }
+      ],
+      "expected": {
+        "transcript": "I will check. The canned value is seven.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "",
+        "strict_error": "Missing terminal content part"
+      }
+    },
+    {
+      "name": "legacy_multiple_tool_rounds",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Checking. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "function_call",
+            "call_id": "call_1",
+            "status": "in_progress"
+          },
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "function_call",
+            "call_id": "call_1",
+            "status": "completed"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 2,
+          "item": {
+            "id": "item_3",
+            "type": "function_call_output",
+            "call_id": "call_1",
+            "status": "in_progress"
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 2,
+          "item": {
+            "id": "item_3",
+            "type": "function_call_output",
+            "call_id": "call_1",
+            "status": "completed"
+          },
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Still checking. ",
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 3,
+          "item": {
+            "id": "item_4",
+            "type": "function_call",
+            "call_id": "call_2",
+            "status": "in_progress"
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 3,
+          "item": {
+            "id": "item_4",
+            "type": "function_call",
+            "call_id": "call_2",
+            "status": "completed"
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 4,
+          "item": {
+            "id": "item_5",
+            "type": "function_call_output",
+            "call_id": "call_2",
+            "status": "in_progress"
+          },
+          "sequence_number": 9,
+          "elapsed_ms": 900
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 4,
+          "item": {
+            "id": "item_5",
+            "type": "function_call_output",
+            "call_id": "call_2",
+            "status": "completed"
+          },
+          "sequence_number": 10,
+          "elapsed_ms": 1000
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Done.",
+          "sequence_number": 11,
+          "elapsed_ms": 1100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Checking. Still checking. Done.",
+          "sequence_number": 12,
+          "elapsed_ms": 1200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Checking. Still checking. Done."
+              }
+            ]
+          },
+          "sequence_number": 13,
+          "elapsed_ms": 1300
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "type": "function_call",
+                "call_id": "call_1",
+                "status": "completed"
+              },
+              {
+                "type": "function_call_output",
+                "call_id": "call_1",
+                "status": "completed"
+              },
+              {
+                "type": "function_call",
+                "call_id": "call_2",
+                "status": "completed"
+              },
+              {
+                "type": "function_call_output",
+                "call_id": "call_2",
+                "status": "completed"
+              },
+              {
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Checking. Still checking. Done."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 14,
+          "elapsed_ms": 1400
+        }
+      ],
+      "expected": {
+        "transcript": "Checking. Still checking. Done.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "",
+        "strict_error": "Missing terminal content part"
+      }
+    },
+    {
+      "name": "interleaved_reordered",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "commentary"
+          },
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "First. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Second. ",
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Third.",
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "First. Third.",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "First. Third."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Second. ",
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Second. "
+              }
+            ],
+            "phase": "commentary"
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Second. "
+                  }
+                ],
+                "phase": "commentary"
+              },
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "First. Third."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 9,
+          "elapsed_ms": 900
+        }
+      ],
+      "expected": {
+        "transcript": "First. Second. Third.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "First. Third.",
+        "strict_error": "Terminal classification changed"
+      }
+    },
+    {
+      "name": "changed_terminal_text",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Water freezes.",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ]
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water boils."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": false,
+        "error": "Terminal reconstruction mismatch",
+        "strict_emitted": "",
+        "strict_error": "Terminal reconstruction mismatch"
+      }
+    },
+    {
+      "name": "changed_done_text",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Water boils.",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Water freezes."
+              }
+            ]
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Water freezes."
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": false,
+        "error": "Text reconstruction mismatch",
+        "strict_emitted": "",
+        "strict_error": "Text reconstruction mismatch"
+      }
+    },
+    {
+      "name": "failed",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.failed",
+          "response": {
+            "status": "failed"
+          },
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": false,
+        "error": "Upstream stream failed",
+        "strict_emitted": "",
+        "strict_error": "Upstream stream failed"
+      }
+    },
+    {
+      "name": "truncated",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": false,
+        "error": "Stream ended without completion",
+        "strict_emitted": "",
+        "strict_error": "Stream ended without completion"
+      }
+    },
+    {
+      "name": "cancel",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Water freezes.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "probe.cancel",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        }
+      ],
+      "expected": {
+        "transcript": "Water freezes.",
+        "completed": false,
+        "error": "Cancelled by fixture",
+        "strict_emitted": "",
+        "strict_error": "Cancelled by fixture"
+      }
+    },
+    {
+      "name": "fresh_turn_after_cancel",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": [],
+            "phase": "final_answer"
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Next turn works.",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Next turn works.",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Next turn works."
+              }
+            ],
+            "phase": "final_answer"
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "id": "item_1",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Next turn works."
+                  }
+                ],
+                "phase": "final_answer"
+              }
+            ]
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        }
+      ],
+      "expected": {
+        "transcript": "Next turn works.",
+        "completed": true,
+        "error": null,
+        "strict_emitted": "Next turn works.",
+        "strict_error": null
+      }
+    },
+    {
+      "name": "ambiguous_omitted_identity",
+      "events": [
+        {
+          "type": "response.output_item.added",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 0,
+          "elapsed_ms": 0
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "delta": "Same. ",
+          "sequence_number": 1,
+          "elapsed_ms": 100
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 0,
+          "content_index": 0,
+          "item_id": "item_1",
+          "text": "Same. ",
+          "sequence_number": 2,
+          "elapsed_ms": 200
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 0,
+          "item": {
+            "id": "item_1",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Same. "
+              }
+            ]
+          },
+          "sequence_number": 3,
+          "elapsed_ms": 300
+        },
+        {
+          "type": "response.output_item.added",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "content": []
+          },
+          "sequence_number": 4,
+          "elapsed_ms": 400
+        },
+        {
+          "type": "response.output_text.delta",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "delta": "Same. ",
+          "sequence_number": 5,
+          "elapsed_ms": 500
+        },
+        {
+          "type": "response.output_text.done",
+          "output_index": 1,
+          "content_index": 0,
+          "item_id": "item_2",
+          "text": "Same. ",
+          "sequence_number": 6,
+          "elapsed_ms": 600
+        },
+        {
+          "type": "response.output_item.done",
+          "output_index": 1,
+          "item": {
+            "id": "item_2",
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Same. "
+              }
+            ]
+          },
+          "sequence_number": 7,
+          "elapsed_ms": 700
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "status": "completed",
+            "output": [
+              {
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Same. "
+                  }
+                ]
+              },
+              {
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Same. "
+                  }
+                ]
+              }
+            ]
+          },
+          "sequence_number": 8,
+          "elapsed_ms": 800
+        }
+      ],
+      "expected": {
+        "transcript": "Same. Same. ",
+        "completed": false,
+        "error": "Ambiguous or changed terminal identity",
+        "strict_emitted": "",
+        "strict_error": "Terminal classification changed"
+      }
+    }
+  ]
+}

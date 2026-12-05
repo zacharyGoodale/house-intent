@@ -8,8 +8,8 @@ from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Any
 
-from ha_jev.jev import Answer, ChoiceAnswer, JevError, JevResponse, NoulAnswer
-from ha_jev.luna import LunaError, LunaReply
+from house_intent.jev import Answer, ChoiceAnswer, JevError, JevResponse, NoulAnswer
+from house_intent.luna import LunaError, LunaReply
 
 AnswerSpec = Any  # str | float | dict[str, float] | ChoiceAnswer | NoulAnswer
 

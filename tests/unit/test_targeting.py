@@ -3,9 +3,9 @@
 Answers are given as probability maps, the shape live Jev returns, so the tests exercise how policy combines
 probabilities rather than a single `confidence` per Choice."""
 
-from ha_jev.models import Outcome
-from ha_jev.policy import SessionSnapshot
-from ha_jev.replies import render_template
+from house_intent.models import Outcome
+from house_intent.policy import SessionSnapshot
+from house_intent.replies import render_template
 from tests.unit.helpers import calls_of, decide_for
 
 CONTROL = {"intent": "device_control"}

@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from ha_jev.config import load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.luna import NullLuna
-from ha_jev.models import Outcome
+from house_intent.config import load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.luna import NullLuna
+from house_intent.models import Outcome
 from tests.fakes import FakeJev
 
 SRC = Path(__file__).resolve().parents[2] / "src"
@@ -167,7 +167,7 @@ async def test_a_fan_domain_added_from_config_and_an_overlay_needs_no_code(fan_c
 
 
 async def test_a_config_row_cannot_make_a_lock_controllable(fan_config):
-    from ha_jev.config import ConfigError
+    from house_intent.config import ConfigError
     (fan_config / "capabilities.toml").write_text(
         '[[domains]]\ndomain = "lock"\nkind = "lock"\n[domains.actions.unlock]\nservice = "unlock"\n')
     with pytest.raises(ConfigError):

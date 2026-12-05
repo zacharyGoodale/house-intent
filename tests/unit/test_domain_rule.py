@@ -4,9 +4,9 @@ branches on a domain name. This scan fails on a comparison against a domain-name
 import re
 from pathlib import Path
 
-from ha_jev.capabilities import FEATURE_BITS, TABLE
+from house_intent.capabilities import FEATURE_BITS, TABLE
 
-SRC = Path(__file__).resolve().parents[2] / "src" / "ha_jev"
+SRC = Path(__file__).resolve().parents[2] / "src" / "house_intent"
 # capabilities.py is the table; ha/stub.py simulates Home Assistant itself (open question 55).
 EXEMPT = {"capabilities.py", "stub.py"}
 DOMAINS = sorted(set(TABLE) | set(FEATURE_BITS) | {"fan", "climate", "vacuum", "button", "input_boolean", "remote",

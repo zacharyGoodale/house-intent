@@ -5,8 +5,8 @@ import logging
 
 import pytest
 
-from ha_jev.ha.interface import HAError
-from ha_jev.ha.real import RealHA
+from house_intent.ha.interface import HAError
+from house_intent.ha.real import RealHA
 from tests.fakes import FakeHAServer
 
 REGISTRY = {
@@ -143,7 +143,7 @@ async def test_entity_id_map_translates_config_ids_to_live_ids(server):
 
 
 async def test_token_never_appears_in_logs(server, caplog):
-    caplog.set_level(logging.DEBUG, logger="ha_jev")
+    caplog.set_level(logging.DEBUG, logger="house_intent")
     ha = RealHA(server.url, "good-token")
     await ha.connect()
     await ha.call_service("light", "turn_on", ["light.lamp"], {})
@@ -182,9 +182,9 @@ async def test_script_and_automation_definitions_are_fetched_for_the_decision_6_
 
 
 async def test_s8_core_rebuilds_its_catalog_when_the_registry_changes(server):
-    from ha_jev.config import load_settings
-    from ha_jev.core import Core
-    from ha_jev.luna import NullLuna
+    from house_intent.config import load_settings
+    from house_intent.core import Core
+    from house_intent.luna import NullLuna
     from tests.fakes import FakeJev
     ha = RealHA(server.url, "good-token")
     await ha.connect()

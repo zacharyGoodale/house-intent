@@ -1,10 +1,10 @@
 """Unified thermostat controls and indoor temperature queries use HA climate."""
 import pytest
 
-from ha_jev.config import load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.luna import NullLuna
+from house_intent.config import load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.luna import NullLuna
 from tests.fakes import FakeJev
 
 THERMOSTAT = 'climate.bedroom_demo_thermostat'

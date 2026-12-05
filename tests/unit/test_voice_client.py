@@ -6,7 +6,7 @@ import wave
 
 import pytest
 
-SPEC = importlib.util.spec_from_file_location("voice_client", Path(__file__).parents[2] / "custom_components/ha_jev/client.py")
+SPEC = importlib.util.spec_from_file_location("voice_client", Path(__file__).parents[2] / "custom_components/house_intent/client.py")
 client = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(client)
 

@@ -36,6 +36,7 @@
  ],
  "intent": [
   "activate_scene",
+  "date",
   "device_control",
   "device_query",
   "forget",
@@ -45,6 +46,7 @@
   "memory_read",
   "nevermind",
   "remember",
+  "time",
   "timer_alarm_set",
   "weather"
  ],

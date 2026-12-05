@@ -112,7 +112,7 @@ async def probe(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', type=int, default=3)
-    parser.add_argument('--output', default='/tmp/ha-jev-hermes-stream.json')
+    parser.add_argument('--output', default='/tmp/house-intent-hermes-stream.json')
     parser.add_argument('--self-test', action='store_true')
     args = parser.parse_args()
     if args.self_test:

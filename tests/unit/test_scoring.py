@@ -1,7 +1,7 @@
 """Scorer: every §11.4 rule, plus the §11.3 reply constraints."""
 
-from ha_jev.evaluation.golden import parse_case
-from ha_jev.evaluation.scoring import calls_match, data_subset, normalize_reply, reply_ok, score_case
+from house_intent.evaluation.golden import parse_case
+from house_intent.evaluation.scoring import calls_match, data_subset, normalize_reply, reply_ok, score_case
 
 
 def call(domain, service, ids, data=None):

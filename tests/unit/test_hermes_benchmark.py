@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import httpx
 
-from ha_jev.config import REPO_ROOT
-from ha_jev.evaluation.golden import load_golden
+from house_intent.config import REPO_ROOT
+from house_intent.evaluation.golden import load_golden
 
 spec = importlib.util.spec_from_file_location('benchmark', REPO_ROOT / 'scripts/benchmark_hermes.py')
 benchmark = importlib.util.module_from_spec(spec)

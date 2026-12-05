@@ -13,9 +13,9 @@ House Intent learns your home from Home Assistant. It needs no config files to r
 
 The directory is the first of:
 
-1. `--config-dir` (the `ha-jev-server` option),
-2. the `HA_JEV_CONFIG_DIR` environment variable,
-3. `~/.config/ha-jev/config/`, if it exists.
+1. `--config-dir` (the `house-intent-server` option),
+2. the `HOUSE_INTENT_CONFIG_DIR` environment variable,
+3. `~/.config/house-intent/config/`, if it exists.
 
 Every file in it is optional, and each file holds only the keys you change. A directory you name that doesn't exist is an error, so a typo never quietly falls back to the defaults. `demo/config/` is a complete worked example for the fictional demo home.
 
@@ -25,7 +25,7 @@ Every file in it is optional, and each file holds only the keys you change. A di
 | `safety.toml` | Additions to the denylist |
 | `people.toml` | Household members, their wake words, units and calendars |
 | `capabilities.toml` | New device kinds without code |
-| `ha_jev.toml` | Model, backend, policy and memory settings |
+| `house_intent.toml` | Model, backend, policy and memory settings |
 
 ## scope.toml
 
@@ -61,7 +61,7 @@ denied_entities = ["switch.front_gate_relay"]
 allowed_entities = ["cover.patio_door_blind"]   # skips the name/area heuristics; never the hard denies
 ```
 
-Setting a field replaces its default. If you set `denied_domains`, list every domain you want denied. The defaults are in `SafetyConfig` in `src/ha_jev/config.py`.
+Setting a field replaces its default. If you set `denied_domains`, list every domain you want denied. The defaults are in `SafetyConfig` in `src/house_intent/config.py`.
 
 ## people.toml
 
@@ -76,7 +76,7 @@ calendar_share = "household"             # or "titles_private" / "private"
 
 Without people the router still works. Requests are anonymous, and memory is household-only.
 
-## ha_jev.toml: handoffs
+## house_intent.toml: handoffs
 
 A handoff adds an intent that the Hermes agent answers, for agents with their own tools, such as a restaurant-booking agent. Jev sees `what` and `not_for` as a new intent option. Any of the `keywords` (regex word patterns) in an utterance routes it straight to the agent. Homes without handoffs never see these options.
 

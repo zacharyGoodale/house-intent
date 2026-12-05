@@ -51,7 +51,7 @@ async def main(args):
             who = await command('auth/current_user')
             print('Token owner:', who['id'], 'admin:', who.get('is_admin'))
             if args.mode == 'inspect':
-                entries = await command('config_entries/get', domain='ha_jev')
+                entries = await command('config_entries/get', domain='house_intent')
                 print('Jev config entries:', [{k: e.get(k) for k in ('entry_id', 'state', 'title')} for e in entries])
                 states = await command('get_states')
                 print('Voice entities:', [{k: e.get(k) for k in ('entity_id', 'state')} for e in states
@@ -63,7 +63,7 @@ async def main(args):
                 output = await command('conversation/process', agent_id=args.agent,
                     text=args.text, language='en', conversation_id=args.conversation_id)
                 response = output['response']
-                metadata = response.get('speech', {}).get('plain', {}).get('extra_data', {}).get('ha_jev')
+                metadata = response.get('speech', {}).get('plain', {}).get('extra_data', {}).get('house_intent')
                 assert metadata and metadata['version'] == 1, 'Missing Jev outcome metadata'
                 print('Conversation:', json.dumps(output, indent=2))
                 return
@@ -123,7 +123,7 @@ async def main(args):
                     if kind == 'intent-end':
                         assert data.get('processed_locally') is False, 'Request bypassed Jev via native intent or sentence trigger'
                         response = data['intent_output']['response']
-                        metadata = response.get('speech', {}).get('plain', {}).get('extra_data', {}).get('ha_jev')
+                        metadata = response.get('speech', {}).get('plain', {}).get('extra_data', {}).get('house_intent')
                         assert metadata and metadata['version'] == 1, 'Missing Jev response metadata'
                         print('Jev outcome:', metadata['outcome'], metadata['response_mode'])
                         print('Reply:', response.get('speech', {}).get('plain', {}).get('speech'))
@@ -169,5 +169,5 @@ if __name__ == '__main__':
     parser.add_argument('--wav')
     parser.add_argument('--conversation-id', default='e2e-' + uuid.uuid4().hex)
     parser.add_argument('--timeout', type=int, default=240)
-    parser.add_argument('--output', default='/tmp/ha-jev-e2e-audio.wav')
+    parser.add_argument('--output', default='/tmp/house-intent-e2e-audio.wav')
     asyncio.run(main(parser.parse_args()))

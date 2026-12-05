@@ -3,14 +3,14 @@ choosing from search results, and the proxy guard. End to end over StubHA with F
 
 import pytest
 
-from ha_jev import capabilities as caps
-from ha_jev.catalog import Catalog
-from ha_jev.config import MusicConfig, load_settings
-from ha_jev.ha.interface import EntityEntry, Registry
-from ha_jev.ha.stub import StubHA
-from ha_jev.models import Outcome, ResponseMode, ServiceCall
-from ha_jev.music import choose, pair_players, parse
-from ha_jev.safety import SafetyViolation, guard
+from house_intent import capabilities as caps
+from house_intent.catalog import Catalog
+from house_intent.config import MusicConfig, load_settings
+from house_intent.ha.interface import EntityEntry, Registry
+from house_intent.ha.stub import StubHA
+from house_intent.models import Outcome, ResponseMode, ServiceCall
+from house_intent.music import choose, pair_players, parse
+from house_intent.safety import SafetyViolation, guard
 from tests.fakes import FakeJev
 from tests.unit.test_core import check_invariants, make_core
 

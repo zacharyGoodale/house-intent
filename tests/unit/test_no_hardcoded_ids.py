@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-from ha_jev.capabilities import SERVICE_VOCABULARY
+from house_intent.capabilities import SERVICE_VOCABULARY
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"

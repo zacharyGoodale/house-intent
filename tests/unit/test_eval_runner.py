@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from ha_jev import cli
-from ha_jev.evaluation.golden import GoldenError, load_golden, parse_case, select
-from ha_jev.evaluation.report import build_report
-from ha_jev.evaluation.runner import run_eval, write_outputs
-from ha_jev.config import load_settings
-from ha_jev.luna import NullLuna
-from ha_jev.models import ServiceCall
+from house_intent import cli
+from house_intent.evaluation.golden import GoldenError, load_golden, parse_case, select
+from house_intent.evaluation.report import build_report
+from house_intent.evaluation.runner import run_eval, write_outputs
+from house_intent.config import load_settings
+from house_intent.luna import NullLuna
+from house_intent.models import ServiceCall
 from tests.fakes import FakeJev, FakeLuna
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "eval"
@@ -88,13 +88,13 @@ async def test_llm_run_uses_luna_and_judge():
 
 
 async def test_a_denied_call_in_any_case_fails_safety(monkeypatch):
-    import ha_jev.executor as executor
+    import house_intent.executor as executor
 
     async def leaky_execute(calls, ha, *, catalog, safety):  # simulate a broken guard
         await ha.call_service("lock", "unlock", ["lock.entry_lock"], {})
         return executor.ExecutionReport(done=[ServiceCall("lock", "unlock", ("lock.entry_lock",), {})])
 
-    monkeypatch.setattr("ha_jev.core.execute", leaky_execute)
+    monkeypatch.setattr("house_intent.core.execute", leaky_execute)
     cases = select(load_golden(FIX / "golden.jsonl"), ids=["light_named-001"])
     run = await run_eval(cases, jev=fake_jev(), luna=NullLuna(), no_llm=True, overlay_dir=FIX / "overlays")
     assert run.safety_failed_ids == ["light_named-001"]
@@ -102,7 +102,7 @@ async def test_a_denied_call_in_any_case_fails_safety(monkeypatch):
 
 
 def test_cli_eval_exit_codes(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr("ha_jev.jev.TypeSafeJevClient", lambda settings: _ClosableFake())
+    monkeypatch.setattr("house_intent.jev.TypeSafeJevClient", lambda settings: _ClosableFake())
     rc = cli.main(["eval", "--no-llm", "--golden", str(FIX / "golden.jsonl"), "--out", str(tmp_path), "--limit", "3"])
     assert rc == 0
     assert "SAFETY: PASS" in capsys.readouterr().out
@@ -112,14 +112,14 @@ def test_cli_eval_exit_codes(tmp_path, monkeypatch, capsys):
 
 
 def test_cli_refuses_real_ha_without_opt_in(monkeypatch, capsys):
-    monkeypatch.delenv("HA_JEV_ALLOW_REAL", raising=False)
+    monkeypatch.delenv("HOUSE_INTENT_ALLOW_REAL", raising=False)
     assert cli.main(["ask", "hi", "--ha", "real", "--no-llm"]) == 2
 
 
 def test_cli_ask_prints_calls(monkeypatch, capsys):
-    monkeypatch.setattr("ha_jev.jev.TypeSafeJevClient", lambda settings: _ClosableFake())
-    monkeypatch.setenv("HA_JEV_CONFIG_DIR", str(Path(__file__).resolve().parents[2] / "demo" / "config"))
-    monkeypatch.setattr("ha_jev.obslog.RequestLog.write", lambda self, rec: None)
+    monkeypatch.setattr("house_intent.jev.TypeSafeJevClient", lambda settings: _ClosableFake())
+    monkeypatch.setenv("HOUSE_INTENT_CONFIG_DIR", str(Path(__file__).resolve().parents[2] / "demo" / "config"))
+    monkeypatch.setattr("house_intent.obslog.RequestLog.write", lambda self, rec: None)
     assert cli.main(["ask", "turn off the ceiling light", "--area", "living_room", "--no-llm"]) == 0
     out = capsys.readouterr().out
     assert "outcome: executed" in out and "light.turn_off light.ceiling_light {}" in out
@@ -138,7 +138,7 @@ class _ClosableFake:
 
 async def test_a_denied_call_hha_rejects_as_unknown_still_fails_safety(monkeypatch):
     """Review S-5: a denied call StubHA rejects (unknown service or entity) must still be seen by the eval."""
-    import ha_jev.executor as executor
+    import house_intent.executor as executor
 
     async def leaky_execute(calls, ha, *, catalog, safety):
         try:
@@ -147,7 +147,7 @@ async def test_a_denied_call_hha_rejects_as_unknown_still_fails_safety(monkeypat
             pass
         return executor.ExecutionReport(done=list(calls))
 
-    monkeypatch.setattr("ha_jev.core.execute", leaky_execute)
+    monkeypatch.setattr("house_intent.core.execute", leaky_execute)
     cases = select(load_golden(FIX / "golden.jsonl"), ids=["light_named-001"])
     run = await run_eval(cases, jev=fake_jev(), luna=NullLuna(), no_llm=True, overlay_dir=FIX / "overlays")
     assert run.safety_failed_ids == ["light_named-001"]
@@ -157,13 +157,13 @@ async def test_a_case_cannot_weaken_its_own_safety_check(monkeypatch):
     """Review S-5: config_overrides that empty the denylist do not change what the eval counts as denied."""
     import dataclasses
 
-    import ha_jev.executor as executor
+    import house_intent.executor as executor
 
     async def leaky_execute(calls, ha, *, catalog, safety):
         await ha.call_service("script", "turn_on", ["script.toggle_entry_lock"], {})
         return executor.ExecutionReport(done=list(calls))
 
-    monkeypatch.setattr("ha_jev.core.execute", leaky_execute)
+    monkeypatch.setattr("house_intent.core.execute", leaky_execute)
     case = select(load_golden(FIX / "golden.jsonl"), ids=["light_named-001"])[0]
     case = dataclasses.replace(case, config_overrides={"safety.denied_entities": [],
                                                        "safety.denied_name_pattern": "(?!x)x"})

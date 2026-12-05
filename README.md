@@ -11,26 +11,26 @@ Clone the repository and run these commands from the checkout. You need Python 3
 
 The default test suite uses the fictional demo home in `demo/` and fake clients. Set `TYPESAFE_API_KEY` in your environment to try these CLI examples.
 
-    uv run ha-jev ask "turn on the living room lights" --area living_room --no-llm
-    uv run ha-jev ask "what's on my calendar today" --person riley --no-llm
-    uv run ha-jev tui --ha stub --area living_room --no-llm
+    uv run house-intent ask "turn on the living room lights" --area living_room --no-llm
+    uv run house-intent ask "what's on my calendar today" --person riley --no-llm
+    uv run house-intent tui --ha stub --area living_room --no-llm
 
 These commands use StubHA, an in-memory Home Assistant demo. `--no-llm` disables the optional conversational backends. The CLI still calls Jev.
 
 ## Connect Home Assistant
 
-House Intent reads your home from Home Assistant: areas are rooms, floors group them, and the entities you expose to Assist are what voice can control. It needs no config files. Add optional overrides in `~/.config/ha-jev/config/` for extra names, per-room defaults, household members, safety additions, or new device kinds. See the [configuration guide](docs/configuration.md). See the [Home Assistant setup guide](docs/home-assistant.md) for real-HA access and the authenticated voice bridge. See the [usage guide](docs/usage.md) for routing, optional backends, and local data.
+House Intent reads your home from Home Assistant: areas are rooms, floors group them, and the entities you expose to Assist are what voice can control. It needs no config files. Add optional overrides in `~/.config/house-intent/config/` for extra names, per-room defaults, household members, safety additions, or new device kinds. See the [configuration guide](docs/configuration.md). See the [Home Assistant setup guide](docs/home-assistant.md) for real-HA access and the authenticated voice bridge. See the [usage guide](docs/usage.md) for routing, optional backends, and local data. To let AI agents such as Claude Code use your home, see [Connect AI agents over MCP](docs/home-assistant.md#connect-ai-agents-over-mcp).
 
 ## Evaluate
 
     uv run python eval/validate_golden.py
-    uv run ha-jev eval --no-llm --limit 20
+    uv run house-intent eval --no-llm --limit 20
 
 The validator runs offline. The CLI eval calls Jev against the fictional home and writes results to the ignored `eval/runs/` directory. Live integration tests are separately marked and opt-in.
 
 ## Project layout
 
-- `src/ha_jev/` holds the router, policy, CLI, and bridge.
-- `custom_components/ha_jev/` provides Home Assistant conversation, STT, TTS, and schedules.
+- `src/house_intent/` holds the router, policy, CLI, bridge, and MCP endpoint.
+- `custom_components/house_intent/` provides Home Assistant conversation, STT, TTS, and schedules.
 - `demo/` is the fictional demo home: its registry snapshot, states and `config/`, used by StubHA, tests and eval.
 - `tests/` and `eval/` exercise routing, safety, and integration behavior.

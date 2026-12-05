@@ -1,6 +1,6 @@
 import json
 
-from ha_jev.models import (
+from house_intent.models import (
     Debug,
     JevTrace,
     Outcome,

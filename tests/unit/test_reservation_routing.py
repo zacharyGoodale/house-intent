@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from ha_jev.config import load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.ha.interface import Registry
-from ha_jev.hermes import HermesWithLuna
-from ha_jev.models import Outcome
+from house_intent.config import load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.ha.interface import Registry
+from house_intent.hermes import HermesWithLuna
+from house_intent.models import Outcome
 from tests.fakes import FakeJev, FakeLuna
 from tests.unit.test_hermes_session import FakeHermes
 

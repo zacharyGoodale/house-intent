@@ -2,8 +2,8 @@
 
 from datetime import datetime
 
-from ha_jev.config import LunaSettings
-from ha_jev.luna import build_instructions
+from house_intent.config import LunaSettings
+from house_intent.luna import build_instructions
 
 NOW = datetime.fromisoformat("2037-09-22T18:00:00-04:00")
 

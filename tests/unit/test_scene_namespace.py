@@ -5,13 +5,13 @@ import shutil
 
 import pytest
 
-from ha_jev.config import DEMO_CONFIG_DIR
+from house_intent.config import DEMO_CONFIG_DIR
 
-from ha_jev.models import Outcome
+from house_intent.models import Outcome
 from tests.fakes import FakeJev
 from tests.unit.test_core import make_core
 from tests.unit.test_questions import ctx_for
-from ha_jev.questions import build_request, build_retry_request
+from house_intent.questions import build_request, build_retry_request
 
 
 @pytest.fixture(autouse=True)
@@ -22,7 +22,7 @@ def hue_qualified(tmp_path, monkeypatch, request):
     shutil.copytree(DEMO_CONFIG_DIR, cfg)
     scope = cfg / "scope.toml"
     scope.write_text('qualified_scene_platforms = ["hue"]\n' + scope.read_text())
-    monkeypatch.setenv("HA_JEV_CONFIG_DIR", str(cfg))
+    monkeypatch.setenv("HOUSE_INTENT_CONFIG_DIR", str(cfg))
 
 
 @pytest.mark.parametrize("text,target", [

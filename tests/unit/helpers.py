@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ha_jev.catalog import Catalog
-from ha_jev.config import load_settings
-from ha_jev.core import sanitize_answers
-from ha_jev.extract import extract
-from ha_jev.ha.stub import StubHA
-from ha_jev.policy import DecisionContext, SessionSnapshot, decide
-from ha_jev.questions import AnswerView, RequestContext, build_request
+from house_intent.catalog import Catalog
+from house_intent.config import load_settings
+from house_intent.core import sanitize_answers
+from house_intent.extract import extract
+from house_intent.ha.stub import StubHA
+from house_intent.policy import DecisionContext, SessionSnapshot, decide
+from house_intent.questions import AnswerView, RequestContext, build_request
 from tests.fakes import FakeJev
 
 
