@@ -7,12 +7,12 @@ import json
 
 import pytest
 
-from ha_jev import config
-from ha_jev.catalog import Catalog
-from ha_jev.config import ConfigError, load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.luna import NullLuna
+from house_intent import config
+from house_intent.catalog import Catalog
+from house_intent.config import ConfigError, load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.luna import NullLuna
 from tests.fakes import FakeJev
 
 UP, DOWN = "upstairs", "ground"
@@ -44,7 +44,7 @@ def home(tmp_path, monkeypatch):
     """A StubHA of the second home and its settings, from no config directory at all."""
     (tmp_path / "snapshot.json").write_text(json.dumps(_snapshot()))
     (tmp_path / "state.json").write_text(json.dumps({"clock": "2026-01-05T19:00:00+00:00", "states": {}}))
-    monkeypatch.delenv("HA_JEV_CONFIG_DIR", raising=False)
+    monkeypatch.delenv("HOUSE_INTENT_CONFIG_DIR", raising=False)
     monkeypatch.setattr(config, "USER_CONFIG_DIR", tmp_path / "nowhere")
     ha = StubHA.default(fixture_path=tmp_path / "snapshot.json", stub_state_path=tmp_path / "state.json")
     return ha, load_settings()
@@ -60,14 +60,14 @@ def test_no_config_directory_runs_on_safe_defaults(home):
 
 
 def test_a_named_config_directory_that_is_missing_is_an_error(tmp_path, monkeypatch):
-    monkeypatch.setenv("HA_JEV_CONFIG_DIR", str(tmp_path / "typo"))
+    monkeypatch.setenv("HOUSE_INTENT_CONFIG_DIR", str(tmp_path / "typo"))
     with pytest.raises(ConfigError, match="not found"):
         load_settings()
 
 
 def test_a_config_directory_may_hold_only_the_files_it_changes(tmp_path, monkeypatch):
     (tmp_path / "people.toml").write_text('[people.sam]\nname = "Sam"\n')
-    monkeypatch.setenv("HA_JEV_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("HOUSE_INTENT_CONFIG_DIR", str(tmp_path))
     s = load_settings()
     assert list(s.people) == ["sam"] and "lock" in s.safety.denied_domains
 
@@ -126,7 +126,7 @@ async def test_a_home_without_handoffs_has_no_reservation_intent_or_keyword_rout
 
 
 def test_a_handoff_needs_a_new_intent_name(tmp_path, monkeypatch):
-    (tmp_path / "ha_jev.toml").write_text('[[handoffs]]\nid = "weather"\nwhat = "x"\n')
-    monkeypatch.setenv("HA_JEV_CONFIG_DIR", str(tmp_path))
+    (tmp_path / "house_intent.toml").write_text('[[handoffs]]\nid = "weather"\nwhat = "x"\n')
+    monkeypatch.setenv("HOUSE_INTENT_CONFIG_DIR", str(tmp_path))
     with pytest.raises(ConfigError, match="new lower_snake_case intent"):
         load_settings()

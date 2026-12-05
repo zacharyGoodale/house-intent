@@ -6,7 +6,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-ROOT = Path(__file__).parents[2] / "custom_components/ha_jev"
+ROOT = Path(__file__).parents[2] / "custom_components/house_intent"
 
 
 @pytest.fixture
@@ -84,10 +84,16 @@ def modules(monkeypatch):
     module("homeassistant.helpers.entity_registry", async_get=lambda hass: SimpleNamespace(),
            async_entries_for_device=lambda registry, device_id: [])
     module("homeassistant.components.media_player", MediaPlayerEntityFeature=SimpleNamespace(MEDIA_ANNOUNCE=1 << 20))
-    module("homeassistant.components.websocket_api", async_register_command=lambda hass, handler: None,
-           websocket_command=lambda schema: (lambda f: f), async_response=lambda f: f)
+    def websocket_command(schema):
+        def mark(f):
+            f.ws_type = next(v for k, v in schema.items() if k == "type")
+            return f
+        return mark
+    module("homeassistant.components.websocket_api", async_register_command=lambda hass, handler: hass.data.setdefault(
+               "_ws", []).append(handler.ws_type) if isinstance(getattr(hass, "data", None), dict) else None,
+           websocket_command=websocket_command, async_response=lambda f: f)
     module("homeassistant.core", callback=lambda f: f, SupportsResponse=SimpleNamespace(OPTIONAL="optional"))
-    module("_test_voice_package", __path__=[str(ROOT)], DOMAIN='ha_jev')
+    module("_test_voice_package", __path__=[str(ROOT)], DOMAIN='house_intent')
     loaded = {}
     for name in ("client", "phrases", "session", "conversation", "stt", "tts", "config_flow", "integration"):
         filename = '__init__.py' if name == 'integration' else name + '.py'
@@ -114,7 +120,7 @@ async def test_conversation_identity_area_and_chime_metadata(modules):
     result = await entity.async_process(user)
     assert remote.calls[0][1]["json"] == {"text":"turn it on", "user_id":"user1", "conversation_id":"shared", "speaker_area":None}
     assert result.continue_conversation
-    assert result.response.extra_data["ha_jev"]["version"] == 1
+    assert result.response.extra_data["house_intent"]["version"] == 1
     user.device_id = "microphone"
     await entity.async_process(user)
     assert remote.calls[-1][1]["json"]["speaker_area"] == "kitchen"
@@ -173,7 +179,7 @@ async def test_native_conversation_streams_before_result_and_adds_final_only_onc
     result = await task
     assert entity.test_log.contents == ['First safe sentence. Last sentence.']
     assert result.response.speech == 'First safe sentence. Last sentence.'
-    assert result.response.extra_data['ha_jev']['request_id'] == 'request'
+    assert result.response.extra_data['house_intent']['request_id'] == 'request'
     assert remote.calls == 1
 
 
@@ -191,7 +197,7 @@ async def test_native_conversation_partial_error_preserves_text_without_retry(mo
         device_id=None, conversation_id='conversation', agent_id='conversation.jev', language='en')
     result = await entity.async_process(user)
     assert result.response.speech == 'Safe partial text.'
-    assert result.response.extra_data['ha_jev']['partial'] is True
+    assert result.response.extra_data['house_intent']['partial'] is True
     assert result.response.error[0] == 'failed'
     assert remote.calls == 1
 
@@ -281,3 +287,11 @@ async def test_setup_options_precedence_and_listener_reload(modules, monkeypatch
     assert ('unload', 'unsubscribe') in called
     await integration.async_update_options(hass, entry)
     assert ('reload', 'entry') in called
+
+
+def test_session_commands_answer_to_new_and_pre_rename_names(modules):
+    hass = SimpleNamespace(data={})
+    modules["session"].async_register(hass)
+    modules["session"].async_register(hass)  # idempotent
+    assert sorted(hass.data["_ws"]) == ["ha_jev/session", "ha_jev/session/events",
+                                        "house_intent/session", "house_intent/session/events"]

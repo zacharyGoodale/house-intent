@@ -3,11 +3,11 @@ from types import SimpleNamespace
 
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
-from ha_jev.catalog import Catalog
-from ha_jev.config import load_settings
-from ha_jev.ha.stub import StubHA
-from ha_jev.mcp_server import TOOLS, create_mcp_app
-from ha_jev.server import UserRuntime
+from house_intent.catalog import Catalog
+from house_intent.config import load_settings
+from house_intent.ha.stub import StubHA
+from house_intent.mcp_server import TOOLS, create_mcp_app
+from house_intent.server import UserRuntime
 
 KEY_A = "mcp-key-first-user-" * 2
 KEY_B = "mcp-key-second-user-" * 2

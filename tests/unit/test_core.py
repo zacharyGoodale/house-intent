@@ -4,12 +4,12 @@ import json
 
 import pytest
 
-from ha_jev.config import load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.luna import NullLuna
-from ha_jev.models import Outcome, Result, ResponseMode
-from ha_jev.obslog import RequestLog
+from house_intent.config import load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.luna import NullLuna
+from house_intent.models import Outcome, Result, ResponseMode
+from house_intent.obslog import RequestLog
 from tests.fakes import FakeJev, FakeLuna, jev_down
 
 

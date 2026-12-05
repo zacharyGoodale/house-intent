@@ -4,9 +4,9 @@ import os
 
 import pytest
 
-from ha_jev.config import load_settings
-from ha_jev.jev import TypeSafeJevClient
-from ha_jev.models import Outcome
+from house_intent.config import load_settings
+from house_intent.jev import TypeSafeJevClient
+from house_intent.models import Outcome
 from tests.unit.test_reservation_routing import CASES, assert_handoff, evaluate, evaluate_schedule
 
 pytestmark = [pytest.mark.live,

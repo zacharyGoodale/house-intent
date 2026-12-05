@@ -5,12 +5,12 @@ from pathlib import Path
 import pytest
 from typesafe_sdk import Choice, Noul
 
-from ha_jev.catalog import Catalog
-from ha_jev.config import load_settings
-from ha_jev.extract import extract
-from ha_jev.ha.stub import FIXTURE_PATH, StubHA
-from ha_jev.jev import ChoiceAnswer, NoulAnswer
-from ha_jev.questions import AnswerView, MissingAnswer, RequestContext, build_request
+from house_intent.catalog import Catalog
+from house_intent.config import load_settings
+from house_intent.extract import extract
+from house_intent.ha.stub import FIXTURE_PATH, StubHA
+from house_intent.jev import ChoiceAnswer, NoulAnswer
+from house_intent.questions import AnswerView, MissingAnswer, RequestContext, build_request
 
 SNAPSHOT = Path(__file__).parent / "snapshots" / "questions.json"
 GENERATED_PREFIXES = ("area__", "mentioned__", "number_is_setting__", "p0__", "p1__", "p2__")

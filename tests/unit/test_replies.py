@@ -2,8 +2,8 @@
 
 import pytest
 
-from ha_jev.models import Outcome, ResponseMode
-from ha_jev.replies import render_template, response_mode
+from house_intent.models import Outcome, ResponseMode
+from house_intent.replies import render_template, response_mode
 
 CELLS = [
     (Outcome.EXECUTED, "R_ON", ResponseMode.CHIME_SUCCESS),

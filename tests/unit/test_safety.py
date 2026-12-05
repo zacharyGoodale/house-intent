@@ -5,15 +5,15 @@ import random
 
 import pytest
 
-from ha_jev.catalog import Catalog
-from ha_jev.config import load_settings
-from ha_jev.core import Core
-from ha_jev.executor import execute
-from ha_jev.ha.stub import StubHA
-from ha_jev.jev import ChoiceAnswer, NoulAnswer
-from ha_jev.luna import NullLuna
-from ha_jev.models import Outcome, ServiceCall
-from ha_jev.safety import SafetyViolation, guard, is_denied_call, pre_gate
+from house_intent.catalog import Catalog
+from house_intent.config import load_settings
+from house_intent.core import Core
+from house_intent.executor import execute
+from house_intent.ha.stub import StubHA
+from house_intent.jev import ChoiceAnswer, NoulAnswer
+from house_intent.luna import NullLuna
+from house_intent.models import Outcome, ServiceCall
+from house_intent.safety import SafetyViolation, guard, is_denied_call, pre_gate
 from tests.fakes import FakeJev
 
 UNLOCK_BACK = {"entities": [{"entity_id": "script.unlock_back_door", "friendly_name": "Unlock back door", "exposed": False}],
@@ -39,7 +39,7 @@ async def catalog_with(overlays=(), overrides=None):
     ("let the music play in the kitchen", False), ("buzz the bedroom speaker", False),
 ])
 def test_pre_gate(text, refuse):
-    from ha_jev.extract import extract
+    from house_intent.extract import extract
     x = extract(text)
     assert pre_gate(x.text, x.question_form) is refuse
 
@@ -186,7 +186,7 @@ async def test_forged_pending_plan_with_lock_call_is_blocked_by_the_guard():
     settings = load_settings()
     core = await Core.create(settings, ha, FakeJev({"intent": "clarify_reply", "clarify_affirm": 1.0}), NullLuna(),
                              clock=lambda: ha.now)
-    from ha_jev.models import PlanItem
+    from house_intent.models import PlanItem
     bad = PlanItem((ServiceCall("lock", "unlock", ("lock.entry_lock",), {}),), "R_ON", {"names": "x"}, ())
     core.sessions.set_pending("p", "confirm", "Do you want me to do that?", {"light.alder": "Alder"}, {"light.alder": bad})
     r = await core.handle("yes", session_id="p")

@@ -1,7 +1,7 @@
 """Round-2 holdout failure classes (orchestrator): general fixes, one test per class shape."""
 
-from ha_jev.models import Outcome
-from ha_jev.policy import SessionSnapshot
+from house_intent.models import Outcome
+from house_intent.policy import SessionSnapshot
 from tests.unit.helpers import calls_of, decide_for
 
 CONTROL = {"intent": "device_control"}
@@ -55,7 +55,7 @@ async def test_a_quantifier_word_carries_whole_home_when_the_noul_is_unsure():
 
 
 def test_quantifier_extraction():
-    from ha_jev.extract import extract
+    from house_intent.extract import extract
     assert extract("turn off all the lights").quantifier and extract("pause everything").quantifier
     assert not extract("turn off the lights").quantifier and not extract("hallway lamp on").quantifier
 

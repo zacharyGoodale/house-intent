@@ -1,7 +1,7 @@
-from ha_jev.catalog import Catalog
-from ha_jev.config import load_settings
-from ha_jev.ha.stub import StubHA
-from ha_jev.resolve import area_light_targets, house_light_targets
+from house_intent.catalog import Catalog
+from house_intent.config import load_settings
+from house_intent.ha.stub import StubHA
+from house_intent.resolve import area_light_targets, house_light_targets
 
 
 async def build(overlays=(), overrides=None, initial_state=None):

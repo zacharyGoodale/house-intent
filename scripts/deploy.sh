@@ -18,14 +18,14 @@ git -C "$repo" diff --cached --quiet
 revision=$(git -C "$repo" rev-parse HEAD)
 # Fixed paths are relative to the remote SSH account's home. Secrets and live
 # data are outside the upload; never use --delete against a remote checkout.
-ssh "$host" 'set -e; mkdir -p "$HOME/.local/share/ha-jev/release" "$HOME/.config/ha-jev"; chmod 700 "$HOME/.config/ha-jev"; test -x "$HOME/.local/bin/uv"'
-git -C "$repo" archive HEAD | ssh "$host" 'tar -xf - -C "$HOME/.local/share/ha-jev/release"'
-printf '%s\n' "$revision" | ssh "$host" 'cat > "$HOME/.local/share/ha-jev/release/.deployed-revision"'
-ssh "$host" 'set -e; cd "$HOME/.local/share/ha-jev/release"; "$HOME/.local/bin/uv" sync --locked --no-dev; test -f "$HOME/.config/ha-jev/service.env" || { cp deploy/service.env.example "$HOME/.config/ha-jev/service.env"; chmod 600 "$HOME/.config/ha-jev/service.env"; }; test -f "$HOME/.config/ha-jev/users.json" || { cp deploy/users.json.example "$HOME/.config/ha-jev/users.json"; chmod 600 "$HOME/.config/ha-jev/users.json"; }'
-echo "Staged revision $revision on $host: ~/.local/share/ha-jev/release"
-echo 'Credentials: ~/.config/ha-jev/service.env and ~/.config/ha-jev/users.json'
+ssh "$host" 'set -e; mkdir -p "$HOME/.local/share/house-intent/release" "$HOME/.config/house-intent"; chmod 700 "$HOME/.config/house-intent"; test -x "$HOME/.local/bin/uv"'
+git -C "$repo" archive HEAD | ssh "$host" 'tar -xf - -C "$HOME/.local/share/house-intent/release"'
+printf '%s\n' "$revision" | ssh "$host" 'cat > "$HOME/.local/share/house-intent/release/.deployed-revision"'
+ssh "$host" 'set -e; cd "$HOME/.local/share/house-intent/release"; "$HOME/.local/bin/uv" sync --locked --no-dev; test -f "$HOME/.config/house-intent/service.env" || { cp deploy/service.env.example "$HOME/.config/house-intent/service.env"; chmod 600 "$HOME/.config/house-intent/service.env"; }; test -f "$HOME/.config/house-intent/users.json" || { cp deploy/users.json.example "$HOME/.config/house-intent/users.json"; chmod 600 "$HOME/.config/house-intent/users.json"; }'
+echo "Staged revision $revision on $host: ~/.local/share/house-intent/release"
+echo 'Credentials: ~/.config/house-intent/service.env and ~/.config/house-intent/users.json'
 if "$stage_only"; then
   echo "Activate after provisioning private config. See docs/home-assistant.md."
 else
-  ssh -t "$host" 'sudo bash "$HOME/.local/share/ha-jev/release/deploy/install-system-service.sh" --user "$(id -un)" --repo-dir "$HOME/.local/share/ha-jev/release"'
+  ssh -t "$host" 'sudo bash "$HOME/.local/share/house-intent/release/deploy/install-system-service.sh" --user "$(id -un)" --repo-dir "$HOME/.local/share/house-intent/release"'
 fi

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from ha_jev.hermes_streaming import HermesResponseStream, ThinkCleaner
-from ha_jev.streaming import MAX_TEXT, StreamError
+from house_intent.hermes_streaming import HermesResponseStream, ThinkCleaner
+from house_intent.streaming import MAX_TEXT, StreamError
 
 DATA = Path(__file__).resolve().parents[2] / "tests/fixtures/hermes"
 CASES = json.loads((DATA / "relaxed-hermes-fixtures.json").read_text())["cases"]

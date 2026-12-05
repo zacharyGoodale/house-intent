@@ -5,8 +5,8 @@ from datetime import datetime
 
 import pytest
 
-from ha_jev.config import load_settings
-from ha_jev.luna import LunaError, OpenAILuna
+from house_intent.config import load_settings
+from house_intent.luna import LunaError, OpenAILuna
 
 pytestmark = [pytest.mark.live_llm,
               pytest.mark.skipif(not os.environ.get("OPENAI_API_KEY"), reason="OPENAI_API_KEY not set")]

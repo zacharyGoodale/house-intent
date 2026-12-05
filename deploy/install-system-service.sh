@@ -17,9 +17,9 @@ service_home=$(getent passwd "$service_user" | cut -d: -f6)
 [[ "$service_home" =~ ^/[a-zA-Z0-9_./-]+$ ]] || { echo 'Unsupported home directory.' >&2; exit 2; }
 service_group=$(id -gn "$service_user")
 [[ "$repo" =~ ^/[a-zA-Z0-9_./-]+$ ]] || { echo 'Specify an absolute --repo-dir.' >&2; exit 2; }
-private="$service_home/.config/ha-jev"
+private="$service_home/.config/house-intent"
 caddy=$(command -v caddy) || { echo "Install Caddy on PATH first." >&2; exit 1; }
-test -x "$repo/.venv/bin/ha-jev-server"
+test -x "$repo/.venv/bin/house-intent-server"
 test -x "$caddy" || { echo "Install Caddy at $caddy first." >&2; exit 1; }
 test -s "$private/service.env"
 test -s "$private/users.json"
@@ -32,11 +32,11 @@ chmod 700 "$private"
 chmod 600 "$private/service.env" "$private/users.json"
 # Do not source secret configuration as shell code. Validate required names and
 # the actual HA identity again in the bridge at startup.
-for name in HA_URL HA_JEV_BRIDGE_KEY TYPESAFE_API_KEY; do
+for name in HA_URL HOUSE_INTENT_BRIDGE_KEY TYPESAFE_API_KEY; do
   grep -q "^${name}=.\+" "$private/service.env" || { echo "Missing $name" >&2; exit 1; }
 done
-install -d -m 755 /etc/ha-jev
-cat > /etc/ha-jev/Caddyfile <<'CADDY'
+install -d -m 755 /etc/house-intent
+cat > /etc/house-intent/Caddyfile <<'CADDY'
 {
     admin off
     auto_https disable_redirects
@@ -49,10 +49,10 @@ https://127.0.0.1:8444 {
     reverse_proxy 127.0.0.1:8766
 }
 CADDY
-"$caddy" validate --config /etc/ha-jev/Caddyfile --adapter caddyfile
-cat > /etc/systemd/system/ha-jev.service <<UNIT
+"$caddy" validate --config /etc/house-intent/Caddyfile --adapter caddyfile
+cat > /etc/systemd/system/house-intent.service <<UNIT
 [Unit]
-Description=HA Jev authenticated conversation bridge
+Description=House Intent authenticated conversation bridge
 Wants=network-online.target
 After=network-online.target docker.service
 
@@ -60,15 +60,15 @@ After=network-online.target docker.service
 Type=simple
 User=$service_user
 Group=$service_group
-WorkingDirectory=/var/lib/ha-jev
-Environment=HA_JEV_FALLBACK=luna
+WorkingDirectory=/var/lib/house-intent
+Environment=HOUSE_INTENT_FALLBACK=luna
 EnvironmentFile=$private/service.env
-Environment=HA_JEV_DATA_DIR=/var/lib/ha-jev
-ExecStart=$repo/.venv/bin/ha-jev-server --users-file $private/users.json --config-dir $private/config --fallback \${HA_JEV_FALLBACK}
+Environment=HOUSE_INTENT_DATA_DIR=/var/lib/house-intent
+ExecStart=$repo/.venv/bin/house-intent-server --users-file $private/users.json --config-dir $private/config --fallback \${HOUSE_INTENT_FALLBACK}
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=30
-StateDirectory=ha-jev
+StateDirectory=house-intent
 StateDirectoryMode=0700
 UMask=0077
 NoNewPrivileges=true
@@ -80,22 +80,22 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 [Install]
 WantedBy=multi-user.target
 UNIT
-cat > /etc/systemd/system/ha-jev-proxy.service <<UNIT
+cat > /etc/systemd/system/house-intent-proxy.service <<UNIT
 [Unit]
-Description=Private TLS proxy for HA Jev
-Wants=ha-jev.service
-After=network-online.target ha-jev.service
+Description=Private TLS proxy for House Intent
+Wants=house-intent.service
+After=network-online.target house-intent.service
 
 [Service]
 Type=simple
 User=$service_user
 Group=$service_group
-Environment=XDG_DATA_HOME=/var/lib/ha-jev-proxy
-Environment=XDG_CONFIG_HOME=/var/lib/ha-jev-proxy
-ExecStart=$caddy run --config /etc/ha-jev/Caddyfile --adapter caddyfile
+Environment=XDG_DATA_HOME=/var/lib/house-intent-proxy
+Environment=XDG_CONFIG_HOME=/var/lib/house-intent-proxy
+ExecStart=$caddy run --config /etc/house-intent/Caddyfile --adapter caddyfile
 Restart=on-failure
 RestartSec=5
-StateDirectory=ha-jev-proxy
+StateDirectory=house-intent-proxy
 StateDirectoryMode=0700
 UMask=0077
 NoNewPrivileges=true
@@ -107,17 +107,17 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 [Install]
 WantedBy=multi-user.target
 UNIT
-systemd-analyze verify /etc/systemd/system/ha-jev.service /etc/systemd/system/ha-jev-proxy.service
+systemd-analyze verify /etc/systemd/system/house-intent.service /etc/systemd/system/house-intent-proxy.service
 systemctl daemon-reload
-systemctl enable ha-jev.service ha-jev-proxy.service
-systemctl restart ha-jev.service ha-jev-proxy.service
+systemctl enable house-intent.service house-intent-proxy.service
+systemctl restart house-intent.service house-intent-proxy.service
 # The bridge binds only after user-token checks and HA registry initialization.
 # Verify the proxy with its public CA, including IP SAN, and require auth to be
 # enforced. Never put the bridge bearer key in argv or deployment output.
 "$repo/.venv/bin/python" - <<'PY'
 import ssl, time, urllib.error, urllib.request
 from pathlib import Path
-ca = Path('/var/lib/ha-jev-proxy/caddy/pki/authorities/local/root.crt')
+ca = Path('/var/lib/house-intent-proxy/caddy/pki/authorities/local/root.crt')
 for attempt in range(30):
     try:
         ctx = ssl.create_default_context(cafile=str(ca))
@@ -130,10 +130,10 @@ for attempt in range(30):
         pass
     time.sleep(1)
 else:
-    raise SystemExit('Bridge did not become ready; inspect systemctl status ha-jev ha-jev-proxy.')
+    raise SystemExit('Bridge did not become ready; inspect systemctl status house-intent house-intent-proxy.')
 PY
-systemctl is-active --quiet ha-jev.service ha-jev-proxy.service
-echo 'Enabled system services: ha-jev and ha-jev-proxy (boot persistent).'
+systemctl is-active --quiet house-intent.service house-intent-proxy.service
+echo 'Enabled system services: house-intent and house-intent-proxy (boot persistent).'
 echo 'HA core URL: https://127.0.0.1:8444'
-echo 'Public CA: /var/lib/ha-jev-proxy/caddy/pki/authorities/local/root.crt'
+echo 'Public CA: /var/lib/house-intent-proxy/caddy/pki/authorities/local/root.crt'
 echo 'Copy that public certificate to HA /config/certs/jev-root.crt.'

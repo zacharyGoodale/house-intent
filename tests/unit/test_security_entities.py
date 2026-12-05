@@ -3,12 +3,12 @@ S2, S8; standards review D9-3, D9-4, S-1, S-3). Every repro in the reviews has a
 
 import pytest
 
-from ha_jev.catalog import Catalog
-from ha_jev.config import load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.luna import NullLuna
-from ha_jev.models import Outcome
+from house_intent.catalog import Catalog
+from house_intent.config import load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.luna import NullLuna
+from house_intent.models import Outcome
 from tests.fakes import FakeJev
 
 COVER_FEATURES = ["open", "close", "stop", "set_position"]
@@ -112,8 +112,8 @@ async def test_allowed_entities_waive_the_heuristics_but_never_a_denied_device_c
     ("put the gate down", True), ("open the side gate", True), ("unlock the front door", True), ("let me in", True),
 ])
 def test_pre_gate_garage_and_gate_need_an_actuating_verb(text, refuse):
-    from ha_jev.extract import extract
-    from ha_jev.safety import pre_gate
+    from house_intent.extract import extract
+    from house_intent.safety import pre_gate
     x = extract(text)
     assert pre_gate(x.text, x.question_form) is refuse
 
@@ -248,8 +248,8 @@ async def test_s8_run_welcome_home_is_refused_and_nothing_runs():
 
 
 async def test_s8_the_guard_rejects_a_definition_denied_script_as_a_denylist_hit():
-    from ha_jev.models import ServiceCall
-    from ha_jev.safety import SafetyViolation, guard
+    from house_intent.models import ServiceCall
+    from house_intent.safety import SafetyViolation, guard
     cat, s, _ = await build([DEFINITIONS])
     with pytest.raises(SafetyViolation) as e:
         guard([ServiceCall("script", "turn_on", ("script.welcome_home",), {})], cfg=s.safety,
@@ -278,8 +278,8 @@ async def test_real_probability_on_an_unlock_script_refuses_a_scene_request():
 async def test_s11_a_yes_that_adds_a_lock_request_refuses_everything():
     import time as _t
 
-    from ha_jev.models import PlanItem, ServiceCall
-    from ha_jev.session import Pending, SessionSnapshot
+    from house_intent.models import PlanItem, ServiceCall
+    from house_intent.session import Pending, SessionSnapshot
     from tests.unit.helpers import decide_for
     item = PlanItem((ServiceCall("light", "turn_on", ("light.alder",), {}),), "R_ON", {"names": "Alder"}, ("light.alder",))
     s = SessionSnapshot(pending=Pending("confirm", "Do you want me to turn on Alder?", {"light.alder": "Alder"},
@@ -292,7 +292,7 @@ async def test_s11_a_yes_that_adds_a_lock_request_refuses_everything():
 async def test_s11_a_missing_jev_answer_reports_the_decision_service_not_a_question():
     class Partial:
         async def ask(self, state, questions):
-            from ha_jev.jev import JevResponse
+            from house_intent.jev import JevResponse
             full = await FakeJev({"intent": "device_control"}).ask(state, questions)
             answers = {k: v for k, v in full.answers.items() if k != "security"}
             return JevResponse(answers=answers, model="x", request_id=None, input_tokens=1, latency_ms=1, attempts=1)

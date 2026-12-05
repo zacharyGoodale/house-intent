@@ -12,14 +12,14 @@ from pathlib import Path
 
 import httpx
 
-from ha_jev.catalog import Catalog
-from ha_jev.config import REPO_ROOT, load_settings
-from ha_jev.evaluation.golden import load_golden
-from ha_jev.ha.stub import StubHA
-from ha_jev.hermes import HermesClient, build_hermes_instructions
-from ha_jev.luna import LunaProfile
-from ha_jev.memory import Fact, luna_blocks
-from ha_jev.profiles import speaker_sentence
+from house_intent.catalog import Catalog
+from house_intent.config import REPO_ROOT, load_settings
+from house_intent.evaluation.golden import load_golden
+from house_intent.ha.stub import StubHA
+from house_intent.hermes import HermesClient, build_hermes_instructions
+from house_intent.luna import LunaProfile
+from house_intent.memory import Fact, luna_blocks
+from house_intent.profiles import speaker_sentence
 
 MODELS = ('gpt-6-luna', 'gpt-6.1-sol')
 

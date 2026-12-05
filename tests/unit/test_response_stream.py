@@ -7,11 +7,11 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 from types import SimpleNamespace
 
-from ha_jev.streaming import ResponseStream, StreamError, sse_events
-from ha_jev.hermes import HermesClient, HermesWithLuna
-from ha_jev.config import HermesSettings, LunaSettings
-from ha_jev.luna import LunaError
-from ha_jev.server import create_app, UserRuntime
+from house_intent.streaming import ResponseStream, StreamError, sse_events
+from house_intent.hermes import HermesClient, HermesWithLuna
+from house_intent.config import HermesSettings, LunaSettings
+from house_intent.luna import LunaError
+from house_intent.server import create_app, UserRuntime
 
 
 def item(phase=None, text="Hello world."):
@@ -171,7 +171,7 @@ async def test_orphan_and_missing_terminal_indexes_are_rejected():
 
 
 async def test_bounded_http_decoder_rejects_line_before_unlimited_accumulation():
-    from ha_jev.streaming import bounded_lines, MAX_EVENT
+    from house_intent.streaming import bounded_lines, MAX_EVENT
     async def chunks():
         for _ in range(40):yield b'x'*8192
     with pytest.raises(StreamError):
@@ -216,7 +216,7 @@ async def test_real_core_waits_for_local_action_before_cancellation_returns():
 
 
 async def test_luna_sdk_stream_uses_no_retries_and_preserves_text():
-    from ha_jev.luna import OpenAILuna
+    from house_intent.luna import OpenAILuna
     class Event:
         def __init__(self,data):self.data=data
         def model_dump(self):return self.data

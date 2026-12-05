@@ -11,7 +11,7 @@ from aiohttp import web
 from aiohttp.test_utils import TestServer
 import pytest
 
-ROOT = Path(__file__).parents[2] / 'custom_components/ha_jev'
+ROOT = Path(__file__).parents[2] / 'custom_components/house_intent'
 
 
 def load(name):

@@ -5,10 +5,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ha_jev.cli import build_parser
-from ha_jev.config import HermesSettings, LunaSettings, load_settings
-from ha_jev.hermes import HermesClient, HermesWithLuna, build_hermes_instructions, make_fallback
-from ha_jev.luna import LunaError, LunaProfile, NullLuna
+from house_intent.cli import build_parser
+from house_intent.config import HermesSettings, LunaSettings, load_settings
+from house_intent.hermes import HermesClient, HermesWithLuna, build_hermes_instructions, make_fallback
+from house_intent.luna import LunaError, LunaProfile, NullLuna
 from tests.fakes import FakeLuna
 
 NOW = datetime.fromisoformat("2037-10-03T12:00:00-04:00")

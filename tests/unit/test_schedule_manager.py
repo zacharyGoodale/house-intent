@@ -11,7 +11,7 @@ pytest.importorskip('homeassistant')
 
 
 async def exercise(monkeypatch):
-    path = Path(__file__).parents[2] / 'custom_components/ha_jev/schedules.py'
+    path = Path(__file__).parents[2] / 'custom_components/house_intent/schedules.py'
     spec = importlib.util.spec_from_file_location('schedule_under_test', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -48,7 +48,7 @@ async def exercise(monkeypatch):
     original = first['schedule']
     sid = original['id']
     assert original['alert_entity_id'] == 'assist_satellite.nabu'
-    assert states['sensor.ha_jev_next_alarm'][1]['schedules'] == [original]
+    assert states['sensor.house_intent_next_alarm'][1]['schedules'] == [original]
     assert (await call('list'))['schedules'] == [original]
     assert (await call('query'))['schedules'] == [original]
     # Native Hermes uses REST without return_response. No-op writes must raise.
@@ -103,11 +103,11 @@ async def exercise(monkeypatch):
     assert played == [sid] and manager.items == []
     timer = await call('set', kind='timer', seconds=120, device_id='nabu')
     assert (await call('cancel', kind='timer', id=timer['schedule']['id']))['changed']
-    assert states['sensor.ha_jev_next_timer'][1]['count'] == 0
+    assert states['sensor.house_intent_next_timer'][1]['count'] == 0
 
     # Voice clock selectors must match the stored local time, including tomorrow.
     from zoneinfo import ZoneInfo
-    from ha_jev.schedules import parse
+    from house_intent.schedules import parse
     zone = ZoneInfo('America/Barbados')
     now = datetime(2026, 10, 15, 18, tzinfo=zone)
     monkeypatch.setattr(module.dt_util, 'as_local', lambda at: at.astimezone(zone))

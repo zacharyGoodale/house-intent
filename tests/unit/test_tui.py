@@ -1,11 +1,11 @@
 """Interactive terminal commands use the normal Core path and keep session context."""
 
-from ha_jev import cli
-from ha_jev.config import load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.luna import NullLuna
-from ha_jev.tui import run
+from house_intent import cli
+from house_intent.config import load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.luna import NullLuna
+from house_intent.tui import run
 from tests.fakes import FakeJev
 
 
@@ -25,10 +25,10 @@ async def test_tui_executes_follow_up_in_one_session():
 
 
 def test_tui_defaults_to_real_and_requires_live_opt_in(monkeypatch, capsys):
-    monkeypatch.delenv("HA_JEV_ALLOW_REAL", raising=False)
+    monkeypatch.delenv("HOUSE_INTENT_ALLOW_REAL", raising=False)
     assert cli.build_parser().parse_args(["tui"]).ha == "real"
     assert cli.main(["tui", "--no-llm"]) == 2
-    assert "HA_JEV_ALLOW_REAL=1" in capsys.readouterr().err
+    assert "HOUSE_INTENT_ALLOW_REAL=1" in capsys.readouterr().err
 
 
 async def test_tui_shows_clarification_options():

@@ -1,6 +1,6 @@
 import pytest
 
-from ha_jev.extract import extract, normalize
+from house_intent.extract import extract, normalize
 
 
 @pytest.mark.parametrize("raw,expected", [

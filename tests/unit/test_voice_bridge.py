@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
-from ha_jev.server import UserRuntime, create_app
+from house_intent.server import UserRuntime, create_app
 
 KEY = "test-bridge-key-" * 3
 

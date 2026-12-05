@@ -4,11 +4,11 @@ import os
 
 import pytest
 
-from ha_jev.config import load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.jev import TypeSafeJevClient
-from ha_jev.luna import NullLuna
+from house_intent.config import load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.jev import TypeSafeJevClient
+from house_intent.luna import NullLuna
 
 pytestmark = [pytest.mark.live,
               pytest.mark.skipif(not os.environ.get("TYPESAFE_API_KEY"), reason="TYPESAFE_API_KEY not set")]

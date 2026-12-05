@@ -1,7 +1,7 @@
 import pytest
 
-from ha_jev.ha.interface import HAError
-from ha_jev.ha.stub import OverlayError, StubHA
+from house_intent.ha.interface import HAError
+from house_intent.ha.stub import OverlayError, StubHA
 
 
 async def test_registry_comes_from_the_fixture_plus_sun():

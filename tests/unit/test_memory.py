@@ -6,11 +6,11 @@ from datetime import timedelta
 
 import pytest
 
-from ha_jev.config import MemorySettings, load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.luna import NullLuna
-from ha_jev.memory import (
+from house_intent.config import MemorySettings, load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.luna import NullLuna
+from house_intent.memory import (
     HOUSEHOLD,
     Fact,
     MemoryStore,
@@ -22,7 +22,7 @@ from ha_jev.memory import (
     parse_remember,
     second_person,
 )
-from ha_jev.models import Outcome, ResponseMode
+from house_intent.models import Outcome, ResponseMode
 from tests.fakes import FakeJev, FakeLuna
 from tests.unit.helpers import NOW
 
@@ -90,7 +90,7 @@ def test_store_round_trips_privately_and_scopes_by_owner(tmp_path):
 
 
 def test_store_path_comes_from_settings_or_env(tmp_path, monkeypatch):
-    monkeypatch.setenv("HA_JEV_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HOUSE_INTENT_DATA_DIR", str(tmp_path))
     assert MemoryStore.from_settings(MemorySettings()).path == tmp_path / "memory.json"
     assert MemoryStore.from_settings(MemorySettings(dir=str(tmp_path / "x"))).path == tmp_path / "x" / "memory.json"
 
@@ -325,8 +325,8 @@ async def test_an_unsure_list_request_goes_to_luna():
 
 
 async def test_golden_cases_seed_memory_and_pass_the_person(tmp_path):
-    from ha_jev.evaluation.golden import GoldenError, parse_case
-    from ha_jev.evaluation.runner import run_eval
+    from house_intent.evaluation.golden import GoldenError, parse_case
+    from house_intent.evaluation.runner import run_eval
 
     base = {"id": "memory_read-900", "utterance": "what do you remember about me", "tags": ["memory_read"],
             "person": "morgan", "expected_outcome": "answered", "expected_response_mode": "speech",

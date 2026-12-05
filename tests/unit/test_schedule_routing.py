@@ -30,7 +30,7 @@ async def test_schedule_commands_reach_ha_and_bypass_sticky_hermes():
         assert result.reply == 'Updated.'
         assert result.outcome == ('answered' if operation['op'] == 'list' else 'executed')
         context = {'area_id': '', 'device_id': 'nabu'} if operation['op'] == 'set' else {}
-        assert calls[-1] == ('ha_jev', 'manage_schedule', {**operation, **context}, True)
+        assert calls[-1] == ('house_intent', 'manage_schedule', {**operation, **context}, True)
     assert len(hermes.calls) == 1
 
 
@@ -56,7 +56,7 @@ async def test_hermes_word_boundary_and_disabled_backend():
 
 
 def test_alarm_clock_cancellation_variants():
-    from ha_jev.schedules import parse
+    from house_intent.schedules import parse
     for text in ('cancel 8 AM alarm', 'cancel my eight a.m. alarm',
                  'delete the alarm at 8 a.m.', 'stop the alarm for 8 AM'):
         assert parse(text) == {'op': 'cancel', 'kind': 'alarm', 'label': '', 'all': False,
@@ -79,6 +79,6 @@ async def test_alarm_queries_read_the_alarm_sensors_too():
 async def test_without_the_schedule_service_timers_are_unsupported_not_an_error():
     from tests.fakes import FakeJev
     from tests.unit.test_core import make_core
-    core, ha = await make_core(FakeJev({"intent": "timer_alarm_set"}))  # StubHA has no ha_jev.manage_schedule
+    core, ha = await make_core(FakeJev({"intent": "timer_alarm_set"}))  # StubHA has no house_intent.manage_schedule
     result = await core.handle("set a timer for 10 minutes")
     assert result.outcome.value == "unsupported" and "integration" in result.reply and ha.calls == []

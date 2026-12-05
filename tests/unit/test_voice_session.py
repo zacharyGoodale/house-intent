@@ -5,9 +5,9 @@ from datetime import datetime
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from ha_jev.replies import render_template as render
-from ha_jev.server import UserRuntime, create_app
-from ha_jev.session import SessionStore
+from house_intent.replies import render_template as render
+from house_intent.server import UserRuntime, create_app
+from house_intent.session import SessionStore
 from tests.fakes import FakeJev
 from tests.unit.test_core import make_core
 

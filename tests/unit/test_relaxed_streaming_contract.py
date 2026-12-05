@@ -11,12 +11,12 @@ import httpx
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from ha_jev.config import HermesSettings, LunaSettings
-from ha_jev.hermes import HermesClient, HermesWithLuna
-from ha_jev.hermes_streaming import HermesResponseStream
-from ha_jev.luna import LunaError, OpenAILuna
-from ha_jev.server import UserRuntime, create_app
-from ha_jev.streaming import ResponseStream, StreamError
+from house_intent.config import HermesSettings, LunaSettings
+from house_intent.hermes import HermesClient, HermesWithLuna
+from house_intent.hermes_streaming import HermesResponseStream
+from house_intent.luna import LunaError, OpenAILuna
+from house_intent.server import UserRuntime, create_app
+from house_intent.streaming import ResponseStream, StreamError
 
 ROOT = Path(__file__).parents[2]
 CASES = json.loads((ROOT / "tests/fixtures/hermes/relaxed-hermes-fixtures.json").read_text())["cases"]
@@ -230,7 +230,7 @@ async def test_real_bridge_and_ha_transport_keep_exact_spoken_transcript(monkeyp
         async def handle(self, text, *, on_text, **kwargs):
             reply = await provider.answer(text, **CONTEXT, on_text=on_text)
             return SimpleNamespace(request_id="test", outcome="answered", response_mode="speech", reply=reply.text)
-    spec = importlib.util.spec_from_file_location("contract_voice_client", ROOT / "custom_components/ha_jev/client.py")
+    spec = importlib.util.spec_from_file_location("contract_voice_client", ROOT / "custom_components/house_intent/client.py")
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
     key = "k" * 32
     async with TestClient(TestServer(create_app({"u": UserRuntime(Core())}, key))) as http:

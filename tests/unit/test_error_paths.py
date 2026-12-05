@@ -6,12 +6,12 @@ import time
 
 import pytest
 
-from ha_jev.config import LunaSettings, load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.jev import JevError
-from ha_jev.luna import LunaError, NullLuna, OpenAILuna
-from ha_jev.models import Outcome
+from house_intent.config import LunaSettings, load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.jev import JevError
+from house_intent.luna import LunaError, NullLuna, OpenAILuna
+from house_intent.models import Outcome
 from tests.fakes import FakeJev
 
 
@@ -29,7 +29,7 @@ async def test_st2_a_jev_422_body_reaches_the_trace():
 
 async def test_st3_a_render_bug_is_r_what_with_a_traceback_not_an_ha_failure(monkeypatch):
     core, _ = await _core(FakeJev({"intent": "weather", "weather_when": "now"}))
-    monkeypatch.setattr("ha_jev.core.render_weather", lambda *a, **k: {}["boom"])
+    monkeypatch.setattr("house_intent.core.render_weather", lambda *a, **k: {}["boom"])
     r = await core.handle("what's the weather", speaker_area="living_room")
     assert r.outcome == Outcome.ERROR
     assert r.reply == "Sorry, what would you like me to do?"

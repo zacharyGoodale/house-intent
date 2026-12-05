@@ -1,6 +1,6 @@
 import pytest
 
-from ha_jev.replies import render_weather
+from house_intent.replies import render_weather
 from tests.fakes import FakeJev
 from tests.unit.test_core import make_core
 

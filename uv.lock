@@ -281,7 +281,7 @@ wheels = [
 ]
 
 [[package]]
-name = "ha-jev"
+name = "house-intent"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -1,5 +1,5 @@
 # Extending the capability table without code (decision 9): one row per domain. Built-in rows (lights, switches,
-# covers, media players, thermostats, ...) live in src/ha_jev/capabilities.py; a row here adds a domain or replaces
+# covers, media players, thermostats, ...) live in src/house_intent/capabilities.py; a row here adds a domain or replaces
 # a built-in one. The demo home's only `select` entities are its air conditioners' fan-speed selectors, so it
 # reads every select as one; a home with other selects would scope this row with scope.toml `exclude`.
 [[domains]]

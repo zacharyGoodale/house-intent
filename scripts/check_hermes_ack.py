@@ -14,7 +14,7 @@ from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError
 
-ROOT=Path(sys.argv[1]) if len(sys.argv) == 2 else Path('/config/custom_components/ha_jev')
+ROOT=Path(sys.argv[1]) if len(sys.argv) == 2 else Path('/config/custom_components/house_intent')
 pkg=ModuleType('_ack_check');pkg.__path__=[str(ROOT)];sys.modules[pkg.__name__]=pkg
 spec=importlib.util.spec_from_file_location('_ack_check.conversation',ROOT/'conversation.py')
 adapter=importlib.util.module_from_spec(spec);sys.modules[spec.name]=adapter;spec.loader.exec_module(adapter)
@@ -44,7 +44,7 @@ async def check(agent,device='nabu',service_error=False):
     adapter.device_registry.async_get=lambda hass:SimpleNamespace(async_get=lambda device_id:SimpleNamespace(area_id='living_room'))
     adapter.entity_registry.async_get=lambda hass:SimpleNamespace(async_get_entity_id=lambda *args:'tts.mac_mini_tts')
     adapter.entity_registry.async_entries_for_device=lambda registry,device_id:[SimpleNamespace(entity_id='media_player.nabu',disabled_by=None)]
-    hass=SimpleNamespace(data={'ha_jev':{}},services=SimpleNamespace(async_call=service),states=SimpleNamespace(get=lambda entity_id:SimpleNamespace(state='idle',attributes={'supported_features':MediaPlayerEntityFeature.MEDIA_ANNOUNCE})))
+    hass=SimpleNamespace(data={'house_intent':{}},services=SimpleNamespace(async_call=service),states=SimpleNamespace(get=lambda entity_id:SimpleNamespace(state='idle',attributes={'supported_features':MediaPlayerEntityFeature.MEDIA_ANNOUNCE})))
     entry=SimpleNamespace(entry_id='check',runtime_data={'core':Core(),'streaming_enabled':True,'session_supported':True},async_create_background_task=schedule)
     entity=adapter.JevConversation(entry);entity.hass=hass;entity.entity_id='conversation.jev'
     user=ConversationInput(text='What is the capital of France?',context=Context(user_id='check'),conversation_id='check',device_id=device,satellite_id=None,language='en',agent_id='conversation.jev')

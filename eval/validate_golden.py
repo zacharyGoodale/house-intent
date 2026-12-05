@@ -2,11 +2,11 @@
 """Static validator for eval/golden.jsonl and eval/overlays/*.json (SPEC §11).
 
 It checks cases against the fixture, config/scope.toml, config/safety.toml and the
-SPEC rules. It never imports ha_jev, so it can run before the implementation exists.
+SPEC rules. It never imports house_intent, so it can run before the implementation exists.
 
     python3 eval/validate_golden.py [--golden eval/golden.jsonl] [-q]
 
-Exit code 0 = valid, 3 = invalid (matches `ha-jev eval`'s invalid-golden code).
+Exit code 0 = valid, 3 = invalid (matches `house-intent eval`'s invalid-golden code).
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from ha_jev.config import load_settings
+from house_intent.config import load_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "demo" / "ha_snapshot.json"

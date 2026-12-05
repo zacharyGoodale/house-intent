@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from ha_jev.config import ConfigError, load_settings
-from ha_jev.core import Core
-from ha_jev.ha.stub import StubHA
-from ha_jev.luna import LunaProfile, NullLuna, build_instructions
-from ha_jev.profiles import speaker_for, speaker_sentence, temperature_converter
-from ha_jev.replies import render_weather
+from house_intent.config import ConfigError, load_settings
+from house_intent.core import Core
+from house_intent.ha.stub import StubHA
+from house_intent.luna import LunaProfile, NullLuna, build_instructions
+from house_intent.profiles import speaker_for, speaker_sentence, temperature_converter
+from house_intent.replies import render_weather
 from tests.fakes import FakeJev
 from tests.unit.helpers import NOW
 
@@ -26,7 +26,7 @@ def test_speaker_from_person_id_or_conversation_agent():
 
 
 def _config_copy(tmp_path, people_toml: str):
-    for name in ("scope.toml", "safety.toml", "ha_jev.toml"):
+    for name in ("scope.toml", "safety.toml", "house_intent.toml"):
         shutil.copy(ROOT / "demo" / "config" / name, tmp_path / name)
     (tmp_path / "people.toml").write_text(people_toml)
 
