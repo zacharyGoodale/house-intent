@@ -32,6 +32,69 @@ def _real_allowed() -> bool:
     return os.environ.get("HOUSE_INTENT_ALLOW_REAL") == "1" and bool(os.environ.get("HA_URL")) and bool(os.environ.get("HA_TOKEN"))
 
 
+_SERVICE_ENV_KEYS = frozenset({
+    "TYPESAFE_API_KEY",
+    "OPENAI_API_KEY",
+    "HA_URL",
+    "HA_TOKEN",
+    "HERMES_API_KEY",
+    "HERMES_API_KEY_FILE",
+    "HERMES_BASE_URL",
+    "HOUSE_INTENT_FALLBACK",
+})
+
+
+def _load_service_env(person: str | None = None, *, service_dir: Path | None = None) -> str | None:
+    """Load credentials from `~/.config/house-intent/service.env` + `users.json` without overwriting existing env vars.
+
+    Returns the matched person id from `users.json` when available. Never logs or prints secret values.
+    """
+    base = service_dir or Path(os.path.expanduser(os.environ.get("HOUSE_INTENT_SERVICE_DIR") or "~/.config/house-intent"))
+    env_file = base / "service.env"
+    raw: dict[str, str] = {}
+    if env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            if line.startswith("export "):
+                line = line[len("export "):]
+            key, _, value = line.partition("=")
+            key, value = key.strip(), value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+                value = value[1:-1]
+            if key and value:
+                raw[key] = value
+        for key in _SERVICE_ENV_KEYS:
+            if key in raw and not os.environ.get(key):
+                os.environ[key] = raw[key]
+
+    matched_person: str | None = None
+    users_file = base / "users.json"
+    if users_file.is_file():
+        try:
+            users = json.loads(users_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            users = {}
+        if isinstance(users, dict) and users:
+            entries = [v for v in users.values() if isinstance(v, dict)]
+            chosen = None
+            if person:
+                chosen = next((e for e in entries if e.get("person") == person), None)
+            elif len(entries) == 1:
+                chosen = entries[0]
+            if chosen is not None:
+                token_env = chosen.get("token_env")
+                if isinstance(token_env, str) and not os.environ.get("HA_TOKEN"):
+                    token = os.environ.get(token_env) or raw.get(token_env)
+                    if token:
+                        os.environ["HA_TOKEN"] = token
+                p_val = chosen.get("person")
+                if isinstance(p_val, str) and p_val:
+                    matched_person = p_val
+    return matched_person
+
+
 async def _ask(args: argparse.Namespace) -> int:
     from house_intent.core import Core
     from house_intent.ha.stub import StubHA
@@ -101,15 +164,25 @@ async def _tui(args: argparse.Namespace) -> int:
     from house_intent.profiles import speaker_for
     from house_intent.tui import run
 
+    service_person: str | None = None
+    if args.live:
+        os.environ.setdefault("HOUSE_INTENT_ALLOW_REAL", "1")
+        service_person = _load_service_env(args.person)
+    elif args.ha == "real" and os.environ.get("HOUSE_INTENT_ALLOW_REAL") == "1" and not _real_allowed():
+        service_person = _load_service_env(args.person)
+
     if args.ha == "real" and not _real_allowed():
-        print("error: real HA needs HOUSE_INTENT_ALLOW_REAL=1, HA_URL and HA_TOKEN", file=sys.stderr)
+        print("error: real HA needs HOUSE_INTENT_ALLOW_REAL=1, HA_URL and HA_TOKEN (or pass --live to use ~/.config/house-intent/service.env)",
+              file=sys.stderr)
         return EXIT_CONFIG
-    settings = load_settings(demo=args.ha == "stub")
-    speaker = speaker_for(settings.people, person_id=args.person, agent_id=args.agent)
+    use_stub = args.ha == "stub"
+    settings = load_settings(demo=use_stub)
+    person_arg = args.person or (service_person if service_person in settings.people else None)
+    speaker = speaker_for(settings.people, person_id=person_arg, agent_id=args.agent)
     if (args.person or args.agent) and speaker is None:
         print(f"error: no person for --person {args.person!r} / --agent {args.agent!r} in people.toml", file=sys.stderr)
         return EXIT_CONFIG
-    if args.ha == "real":
+    if not use_stub:
         from house_intent.ha.real import RealHA
 
         ha: Any = RealHA(os.environ["HA_URL"], os.environ["HA_TOKEN"], entity_id_map=settings.ha_real.entity_id_map)
@@ -117,22 +190,27 @@ async def _tui(args: argparse.Namespace) -> int:
     else:
         ha = StubHA.default()
         clock = lambda: ha.now
+    env_fb = os.environ.get("HOUSE_INTENT_FALLBACK", "").strip().lower()
+    effective_fb = env_fb if (args.live and args.fallback == "hermes" and env_fb in ("hermes", "luna")) else args.fallback
     jev = TypeSafeJevClient(settings.jev)
+    luna = make_fallback(settings, effective_fb, args.no_llm)
+    ha_name = args.ha
+    fallback_name = "disabled" if args.no_llm else effective_fb
     try:
-        if args.ha == "real":
+        if not use_stub:
             await ha.connect()
-        luna = make_fallback(settings, args.fallback, args.no_llm)
         log = RequestLog(REPO_ROOT / settings.log.dir, settings.log.enabled)
-        store = MemoryStore.from_settings(settings.memory) if args.ha == "real" else MemoryStore()
+        store = MemoryStore.from_settings(settings.memory) if not use_stub else MemoryStore()
         core = await Core.create(settings, ha, jev, luna, clock=clock, log=log, memory=store)
-        await run(core, ha_name=args.ha, area=args.area, person=speaker.id if speaker else None,
-                  fallback_name="disabled" if args.no_llm else args.fallback)
+        await run(core, ha_name=ha_name, area=args.area, person=speaker.id if speaker else None,
+                  fallback_name=fallback_name)
     except HAError as exc:
         print(f"Home Assistant error: {exc}", file=sys.stderr)
         return EXIT_CONFIG
     finally:
-        await jev.aclose()
-        if args.ha == "real":
+        if hasattr(jev, "aclose"):
+            await jev.aclose()
+        if not use_stub:
             await ha.close()
     return EXIT_OK
 
@@ -218,6 +296,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--ha", choices=("stub", "real"), default="stub")
     t = sub.add_parser("tui", help="interactive text commands (real Home Assistant by default)")
     t.add_argument("--ha", choices=("stub", "real"), default="real")
+    t.add_argument("--live", action="store_true", help="connect to real HA using ~/.config/house-intent/service.env and users.json")
     t.add_argument("--area", help="speaker area id (or name)")
     t.add_argument("--person", help="speaker's person id from people.toml")
     t.add_argument("--agent", help="HA conversation agent id; mapped to a person by people.toml `agents`")
