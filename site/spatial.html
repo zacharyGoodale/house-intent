@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Intent: Terminal</title>
+  <meta name="description" content="A voice-command router for Home Assistant." />
+  <meta name="theme-color" content="#08080a" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./spatial.css" />
+</head>
+<body>
+  <header class="r-nav">
+    <div class="r-wrap r-nav-inner">
+      <a href="#top" class="r-brand">house-intent</a>
+      <div class="r-links">
+        <a href="#details">Architecture</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/home-assistant.md" target="_blank" rel="noopener noreferrer">Setup ↗</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Pure Rex-style Centered Hero + Elevated Native App Window -->
+    <section class="r-hero">
+      <div class="r-wrap">
+        <div class="r-hero-copy">
+          <h1>Speak to your house.<br /><span>Verify before it acts.</span></h1>
+          <p>A deterministic voice router for Home Assistant backed by Jev.</p>
+          <div class="r-actions">
+            <button type="button" class="r-btn-light" data-copy="uv sync --locked && uv run house-intent tui --ha stub --area living_room --no-llm">Copy install</button>
+            <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer" class="r-btn-ghost">GitHub ↗</a>
+          </div>
+        </div>
+
+        <!-- Tactile 3D-Beveled Native Terminal Window -->
+        <div class="r-window-stage">
+          <div class="r-window" id="r-window">
+            <div class="r-win-bar">
+              <span class="r-win-title">house-intent tui --ha stub --area living_room</span>
+              <span class="r-win-right" id="r-win-status">stub · riley (°F)</span>
+            </div>
+
+            <div class="r-win-body" id="r-term-out" aria-live="polite">
+              <!-- Live terminal lines -->
+            </div>
+
+            <form id="r-term-form" class="r-win-prompt">
+              <label for="r-term-input" class="r-prompt-sym" aria-label="Type a voice command">&gt;</label>
+              <input id="r-term-input" type="text" placeholder="dim the living room lights to 30%" autocomplete="off" spellcheck="false" />
+            </form>
+
+            <div class="r-win-hints">
+              <button type="button" class="r-hint" data-cmd="Dim the living room lights to 30%">dim living room 30%</button>
+              <button type="button" class="r-hint" data-cmd="Unlock the front door">unlock front door</button>
+              <button type="button" class="r-hint" data-cmd="Turn on the espresso machine">turn on espresso</button>
+              <button type="button" class="r-hint" data-cmd="Make the bedroom lights warmer">bedroom warmer</button>
+              <button type="button" class="r-hint" data-cmd="Is the front door locked?">is front door locked?</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiet 3-Row Editorial Specs (Zero cards, zero badges) -->
+    <section id="details" class="r-details">
+      <div class="r-wrap">
+        <div class="r-row">
+          <div class="r-row-text">
+            <h2>One Jev call per turn</h2>
+            <p>Closed-set Choice and Noul questions resolve intent, area, and action in a single request at $0.042 per million input tokens.</p>
+          </div>
+          <pre class="r-snippet"><code>[policy]
+act             = 0.70
+high_stakes_act = 0.85
+clarify_floor   = 0.45</code></pre>
+        </div>
+
+        <div class="r-row">
+          <div class="r-row-text">
+            <h2>Guards no prompt can bypass</h2>
+            <p>Locks, alarms, and garage covers are denied before classification. Scripts and Jinja templates are scanned at catalog build.</p>
+          </div>
+          <pre class="r-snippet"><code>def pre_gate(text: str, question_form: bool) -&gt; bool:
+    return has_lock_keyword(text) and not question_form</code></pre>
+        </div>
+
+        <div class="r-row">
+          <div class="r-row-text">
+            <h2>Offline fixtures and speaker profiles</h2>
+            <p>448 golden evaluation cases and 653 unit tests run locally against StubHA. Calendars stay out of Jev voice scope.</p>
+          </div>
+          <pre class="r-snippet"><code>[people.riley]
+temperature_unit = "F"
+wake_word        = "Hey Assistant"
+calendars        = ["calendar.riley"]</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="r-foot">
+    <div class="r-wrap r-foot-inner">
+      <span>House Intent</span>
+      <div class="r-foot-links">
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/usage.md" target="_blank" rel="noopener noreferrer">Usage ↗</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/eval/GOLDEN.md" target="_blank" rel="noopener noreferrer">Golden eval ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./router-engine.js"></script>
+  <script src="./spatial.js"></script>
+  <script src="./switcher.js"></script>
+</body>
+</html>

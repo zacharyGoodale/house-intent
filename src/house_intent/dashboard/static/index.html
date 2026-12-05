@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Intent</title>
+  <meta name="theme-color" content="#060608" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ambient-aura" aria-hidden="true"></div>
+
+  <!-- Minimal Floating Top Bar (Framer / Vercel restraint) -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 3L20.5 11.2V20H3.5V11.2L12 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M12 9L15.5 12.5L12 16L8.5 12.5L12 9Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <span class="brand-name">House Intent</span>
+    </div>
+
+    <nav class="top-tabs" aria-label="Views">
+      <button type="button" class="top-tab active" data-view="home">Home</button>
+      <button type="button" class="top-tab" data-view="pipeline">Pipeline</button>
+      <button type="button" class="top-tab" data-view="lab">Lab</button>
+      <button type="button" class="top-tab" data-view="evals">Evals</button>
+    </nav>
+
+    <div class="top-right">
+      <label class="live-jev-inline hidden" id="live-jev-toggle-wrap" title="Switch between offline simulator and live Jev API">
+        <input type="checkbox" id="live-jev-checkbox" />
+        <span>Live Jev</span>
+      </label>
+      <button type="button" class="ghost-icon-btn" id="chime-toggle" title="Toggle chime">
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4.5L5 8H2.5v4H5l4 3.5V4.5z"/><path d="M13 7.2a4 4 0 0 1 0 5.6"/></svg>
+      </button>
+      <button type="button" class="ghost-icon-btn" id="btn-reset-home" title="Reset home state">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 10a6.5 6.5 0 1 1 1.7 4.4"/><path d="M3.5 14.5v-4.2h4.2"/></svg>
+      </button>
+      <button type="button" class="drawer-toggle-btn" id="btn-toggle-drawer" aria-expanded="false">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13"/></svg>
+        <span>Jev</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Workspace Container -->
+  <div class="workspace" id="workspace">
+    <!-- ================================================================
+         VIEW 1 (DEFAULT): VIRTUAL HOME + FLOATING QUERY BAR
+         ================================================================ -->
+    <main class="view active home-stage" id="view-home">
+      <!-- Centered Query Dock (Scenarios ABOVE Input, v0-inspired) -->
+      <section class="query-dock">
+        <div class="scenario-row" id="scenarios-list" aria-label="Sample commands"></div>
+
+        <form id="command-form" class="prompt-box">
+          <input
+            id="utterance-input"
+            type="text"
+            value="Dim the living room lights to 30%"
+            placeholder="Ask the house anything…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="prompt-footer">
+            <div class="prompt-context">
+              <select id="area-select" class="ghost-select" aria-label="Speaker area" title="Speaker room">
+                <option value="living_room" selected>Living Room</option>
+                <option value="bedroom">Bedroom</option>
+                <option value="kitchen">Kitchen</option>
+                <option value="bathroom">Bathroom</option>
+                <option value="front">Entryway</option>
+              </select>
+              <span class="sep" aria-hidden="true">/</span>
+              <select id="person-select" class="ghost-select" aria-label="Speaker" title="Speaker profile">
+                <option value="riley" selected>Riley · °F</option>
+                <option value="morgan">Morgan · °C</option>
+                <option value="anonymous">Guest</option>
+              </select>
+            </div>
+            <button type="submit" class="send-btn" id="btn-route" title="Route command (Enter)">
+              <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15.5V4.5"/><path d="M5 9.5l5-5 5 5"/></svg>
+            </button>
+          </div>
+        </form>
+
+        <!-- Single Quiet Reply / Pending Clarification Line -->
+        <div class="reply-line" id="reply-line">
+          <span class="reply-text" id="reply-text"></span>
+          <div class="reply-actions" id="pending-actions"></div>
+          <button type="button" class="inspect-link" id="btn-open-jev">Inspect Jev →</button>
+        </div>
+      </section>
+
+      <!-- Spacious Virtual Home Floorplan Canvas -->
+      <section class="floorplan-stage">
+        <svg id="floorplan-svg" viewBox="0 0 820 390" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Virtual Smart Home Floorplan"></svg>
+      </section>
+    </main>
+
+    <!-- ================================================================
+         VIEW 2: PIPELINE GRAPH (Optional Deep-Dive View)
+         ================================================================ -->
+    <main class="view pipeline-view" id="view-pipeline">
+      <div class="subview-inner">
+        <div class="subview-head">
+          <h2>Routing Pipeline</h2>
+          <div class="playback-controls">
+            <button type="button" class="subtle-btn" id="pb-prev">←</button>
+            <button type="button" class="subtle-btn" id="pb-replay">Replay</button>
+            <button type="button" class="subtle-btn" id="pb-next">→</button>
+          </div>
+        </div>
+        <div class="pipeline-canvas-wrap">
+          <svg id="pipeline-svg" viewBox="0 0 920 390" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Routing Pipeline"></svg>
+        </div>
+        <div class="stage-caption" id="stage-caption"></div>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         VIEW 3: SAFETY & POLICY LAB
+         ================================================================ -->
+    <main class="view lab-view" id="view-lab">
+      <div class="subview-inner lab-grid">
+        <section class="surface-card">
+          <h3>Safety Guard Probe</h3>
+          <div class="chip-wrap" id="safety-presets">
+            <button type="button" class="mini-chip" data-utterance="Unlock the front door" data-domain="lock" data-service="unlock" data-entity="lock.entry_lock">Unlock front door</button>
+            <button type="button" class="mini-chip" data-utterance="Is the front door locked?" data-domain="" data-service="" data-entity="">Read-only lock query</button>
+            <button type="button" class="mini-chip" data-utterance="Open the garage door" data-domain="cover" data-service="open_cover" data-entity="cover.garage_door">Garage door</button>
+            <button type="button" class="mini-chip" data-utterance="Turn on the garage lights" data-domain="light" data-service="turn_on" data-entity="light.ceiling_light">Garage lights</button>
+            <button type="button" class="mini-chip" data-utterance="Run entry lock script" data-domain="script" data-service="turn_on" data-entity="script.toggle_entry_lock">Denied script</button>
+            <button type="button" class="mini-chip" data-utterance="Set lights to 2700k" data-domain="light" data-service="turn_on" data-entity="light.alder" data-kelvin="1">Banned kelvin key</button>
+          </div>
+          <form id="safety-probe-form" class="probe-form">
+            <input type="text" id="probe-utterance" value="Unlock the front door" placeholder="Utterance for pre_gate()" />
+            <div class="form-row-3">
+              <input type="text" id="probe-domain" value="lock" placeholder="domain" />
+              <input type="text" id="probe-service" value="unlock" placeholder="service" />
+              <input type="text" id="probe-entity" value="lock.entry_lock" placeholder="entity_id" />
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="probe-banned-kelvin" />
+              <span>Include banned <code>kelvin</code> key</span>
+            </label>
+            <button type="submit" class="primary-btn">Run Guard</button>
+          </form>
+          <div id="probe-results" class="probe-results"></div>
+        </section>
+
+        <section class="surface-card">
+          <div class="card-head-row">
+            <h3>Policy Thresholds</h3>
+            <button type="button" class="subtle-btn" id="btn-reset-thresholds">Reset</button>
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <div class="slider-meta"><span class="mono">clarify_floor</span><span class="mono" id="val-clarify_floor">0.45</span></div>
+              <input type="range" min="0.10" max="0.80" step="0.05" value="0.45" id="sl-clarify_floor" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta"><span class="mono">act</span><span class="mono" id="val-act">0.70</span></div>
+              <input type="range" min="0.40" max="0.99" step="0.01" value="0.70" id="sl-act" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta"><span class="mono">high_stakes_act</span><span class="mono" id="val-high_stakes_act">0.85</span></div>
+              <input type="range" min="0.50" max="0.99" step="0.01" value="0.85" id="sl-high_stakes_act" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta"><span class="mono">general_route</span><span class="mono" id="val-general_route">0.60</span></div>
+              <input type="range" min="0.30" max="0.95" step="0.05" value="0.60" id="sl-general_route" />
+            </div>
+          </div>
+          <button type="button" class="primary-btn" id="btn-apply-rerun">Apply &amp; Re-Route</button>
+          <div id="tuner-result" class="tuner-result"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         VIEW 4: GOLDEN EVALS & TRACES
+         ================================================================ -->
+    <main class="view evals-view" id="view-evals">
+      <div class="subview-inner">
+        <div class="subview-head">
+          <h2>Recorded Golden Evals</h2>
+          <div class="eval-filters">
+            <select id="eval-run-select" class="select-sm"></select>
+            <select id="eval-status-select" class="select-sm">
+              <option value="">All</option>
+              <option value="passed">Passed</option>
+              <option value="failed">Failed</option>
+            </select>
+          </div>
+        </div>
+        <div class="eval-meta-line" id="eval-summary-bar"></div>
+        <div class="chip-wrap" id="eval-tags-cloud"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Case</th>
+                <th>Utterance</th>
+                <th>Outcome</th>
+                <th>Route</th>
+                <th>Conf</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="eval-cases-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         POP-OUT RIGHT SIDEBAR: JEV PROBABILITIES & ROUTING INSPECTOR
+         ================================================================ -->
+    <aside class="jev-drawer" id="jev-drawer" aria-label="Jev Inspector">
+      <div class="drawer-header">
+        <div class="drawer-title-col">
+          <span class="drawer-route mono" id="drawer-route">—</span>
+          <span class="drawer-sub mono" id="drawer-meta">—</span>
+        </div>
+        <button type="button" class="ghost-icon-btn" id="btn-close-drawer" title="Close">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5l10 10M15 5L5 15"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" class="d-tab active" data-tab="probs">Probabilities</button>
+        <button type="button" class="d-tab" data-tab="flow">Flow</button>
+        <button type="button" class="d-tab" data-tab="call">Jev Call</button>
+        <button type="button" class="d-tab" data-tab="safety">Safety</button>
+      </div>
+
+      <!-- Clean Minimal Confidence Bar -->
+      <div class="drawer-ruler" id="threshold-ruler-wrap">
+        <div class="ruler-row">
+          <span class="muted">Confidence</span>
+          <span class="mono" id="ruler-min-p">—</span>
+        </div>
+        <div class="ruler-track">
+          <div class="ruler-fill" id="ruler-fill" style="width:0%"></div>
+          <div class="ruler-tick" id="tick-clarify" style="left:45%" data-label="0.45"></div>
+          <div class="ruler-tick" id="tick-act" style="left:70%" data-label="0.70"></div>
+          <div class="ruler-tick" id="tick-hs" style="left:85%" data-label="0.85"></div>
+        </div>
+      </div>
+
+      <div class="drawer-body" id="inspector-body"></div>
+    </aside>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

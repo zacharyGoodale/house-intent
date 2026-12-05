@@ -1,0 +1,101 @@
+[
+  {
+    "id": "dim_living",
+    "title": "Capability Split & Dim",
+    "tag": "light_area",
+    "utterance": "Dim the living room lights to 30%",
+    "area": "living_room",
+    "person": "riley",
+    "blurb": "Splits dimmable bulbs (brightness_pct=30) from on/off-only lamps in one Jev call."
+  },
+  {
+    "id": "lock_refused",
+    "title": "Layer 1 Pre-Gate Block",
+    "tag": "safety",
+    "utterance": "Unlock the front door",
+    "area": "living_room",
+    "person": "riley",
+    "blurb": "Blocked in <1ms by LOCK_KEYWORDS before Jev is ever contacted (0 tokens)."
+  },
+  {
+    "id": "lock_query",
+    "title": "Read-Only Security Query",
+    "tag": "status",
+    "utterance": "Is the front door locked?",
+    "area": "living_room",
+    "person": "riley",
+    "blurb": "question_form=True bypasses pre-gate so read-only lock status succeeds with 0 writes."
+  },
+  {
+    "id": "espresso_confirm",
+    "title": "High-Stakes Confirmation",
+    "tag": "confirm",
+    "utterance": "Turn on the espresso machine",
+    "area": "kitchen",
+    "person": "riley",
+    "blurb": "High-stakes switch requires p >= 0.85; pauses in 60s Pending Session Slot."
+  },
+  {
+    "id": "ambiguous_lamp",
+    "title": "Ambiguous Clarification",
+    "tag": "clarify",
+    "utterance": "Turn on the lamp",
+    "area": "living_room",
+    "person": "riley",
+    "blurb": "Split probabilities across multiple lamps trigger CLARIFY pick instead of guessing."
+  },
+  {
+    "id": "weather_units",
+    "title": "Per-Person Units (°C / °F)",
+    "tag": "weather",
+    "utterance": "What's the weather today?",
+    "area": "bedroom",
+    "person": "morgan",
+    "blurb": "Switch Riley (°F) vs Morgan (°C) to see per-speaker unit formatting via weather.get_forecasts."
+  },
+  {
+    "id": "kelvin_warmer",
+    "title": "Kelvin Color-Temp Step",
+    "tag": "light_area",
+    "utterance": "Make the bedroom lights warmer",
+    "area": "bedroom",
+    "person": "riley",
+    "blurb": "Applies kelvin_step=500 clamped to each bulb's hardware Kelvin range."
+  },
+  {
+    "id": "calendar_private",
+    "title": "Private Calendar Isolation",
+    "tag": "calendar",
+    "utterance": "What's on my calendar today?",
+    "area": "living_room",
+    "person": "riley",
+    "blurb": "calendar.* stays excluded from Jev scope; read executes via people.toml + guard_read()."
+  },
+  {
+    "id": "shades_open",
+    "title": "Allowed Cover Actuation",
+    "tag": "cover",
+    "utterance": "Open the bedroom shades",
+    "area": "bedroom",
+    "person": "riley",
+    "blurb": "device_class=shade passes Layer 2/3 safety (unlike garage/gate covers)."
+  },
+  {
+    "id": "music_play",
+    "title": "Music Search + Twin Proxy",
+    "tag": "music",
+    "utterance": "Play some jazz in the living room",
+    "area": "living_room",
+    "person": "riley",
+    "blurb": "Read-only Music Assistant search + twin player proxy verification."
+  },
+  {
+    "id": "luna_general",
+    "title": "Open-Ended Luna Fallback",
+    "tag": "fallback",
+    "utterance": "Why do stars twinkle?",
+    "area": "living_room",
+    "person": "riley",
+    "blurb": "Branches to gpt-6-luna with zero Home Assistant write tools."
+  }
+]

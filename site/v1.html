@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Intent: Voice routing for Home Assistant</title>
+  <meta name="description" content="A voice-command router for Home Assistant powered by Jev (TypeSafe System One). Single-request classification, a pure policy engine, and four safety guards." />
+  <meta name="theme-color" content="#050507" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./v1-styles.css" />
+</head>
+<body>
+  <!-- Ambient Background Layers -->
+  <canvas id="orbital-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-beam" aria-hidden="true"></div>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="nav-shell">
+    <nav class="nav-pill" aria-label="Primary">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path d="M14 3.5L23.5 13V22.5H4.5V13L14 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M14 10L18.5 14.5L14 19L9.5 14.5L14 10Z" fill="url(#brandGrad)"/>
+            <defs>
+              <linearGradient id="brandGrad" x1="9.5" y1="10" x2="18.5" y2="19" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFFFFF"/>
+                <stop offset="0.5" stop-color="#38BDF8"/>
+                <stop offset="1" stop-color="#A78BFA"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-name">House Intent</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#playground">Router</a>
+        <a href="#pipeline">Architecture</a>
+        <a href="#features">Capabilities</a>
+        <a href="#safety">Safety</a>
+        <a href="#quickstart">Deploy</a>
+      </div>
+
+      <div class="nav-actions">
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer" class="btn-ghost-sm">GitHub</a>
+        <a href="#quickstart" class="btn-primary-sm">Start demo</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <h1 class="hero-title reveal">
+          Guarded voice routing<br />
+          for <span class="title-gradient">Home Assistant</span>
+        </h1>
+
+        <p class="hero-subtitle reveal">
+          Each turn sends one Jev request to classify intent and targets. A pure policy engine and four safety guards check every call before Home Assistant runs it.
+        </p>
+
+        <div class="hero-cta reveal">
+          <a href="#playground" class="btn-primary">Try the router</a>
+          <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+            <span>View source</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </a>
+          <button type="button" class="cli-chip" data-copy="uv sync --locked && uv run house-intent tui --ha stub --area living_room --no-llm" title="Copy quickstart command">
+            <span class="cli-prompt">$</span>
+            <code>uv run house-intent tui --ha stub</code>
+            <span class="copy-indicator" aria-live="polite">Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Router Workbench -->
+      <div id="playground" class="container workbench-wrap reveal">
+        <div class="workbench spotlight-card">
+          <div class="crosshair tl" aria-hidden="true"></div>
+          <div class="crosshair tr" aria-hidden="true"></div>
+          <div class="crosshair bl" aria-hidden="true"></div>
+          <div class="crosshair br" aria-hidden="true"></div>
+
+          <!-- Workbench Header -->
+          <div class="wb-topbar">
+            <span class="wb-label">house-intent.core</span>
+
+            <div class="wb-controls">
+              <label class="wb-select-wrap">
+                <span class="wb-select-label">Area</span>
+                <select id="sim-area" aria-label="Speaker area">
+                  <option value="living_room" selected>living_room</option>
+                  <option value="bedroom">bedroom</option>
+                  <option value="kitchen">kitchen</option>
+                  <option value="bathroom">bathroom</option>
+                </select>
+              </label>
+
+              <label class="wb-select-wrap">
+                <span class="wb-select-label">Speaker</span>
+                <select id="sim-speaker" aria-label="Speaker profile">
+                  <option value="riley" selected>Riley (°F)</option>
+                  <option value="morgan">Morgan (°C)</option>
+                  <option value="anonymous">Anonymous</option>
+                </select>
+              </label>
+
+              <button type="button" id="sound-toggle" class="icon-toggle" aria-pressed="true" title="Toggle confirmation chime audio">
+                <svg class="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg class="icon-sound-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                <span>Chime</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Utterance Bar -->
+          <form id="sim-form" class="wb-input-bar">
+            <label for="sim-input" class="wb-input-label">Utterance</label>
+            <input
+              id="sim-input"
+              type="text"
+              value="Dim the living room lights to 30%"
+              placeholder="turn on the living room lights"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" class="wb-run-btn">
+              <span>Route</span>
+              <kbd>↵</kbd>
+            </button>
+          </form>
+
+          <!-- Preset Pills -->
+          <div class="wb-presets" role="group" aria-label="Sample utterances">
+            <button type="button" class="preset-pill active" data-utterance="Dim the living room lights to 30%" data-area="living_room">Dim living room to 30%</button>
+            <button type="button" class="preset-pill" data-utterance="Unlock the front door" data-area="living_room">Unlock front door</button>
+            <button type="button" class="preset-pill" data-utterance="Turn on the coffee machine" data-area="kitchen">Turn on coffee machine</button>
+            <button type="button" class="preset-pill" data-utterance="Make the bedroom warmer" data-area="bedroom">Make bedroom warmer</button>
+            <button type="button" class="preset-pill" data-utterance="What's on my calendar today?" data-area="living_room">My calendar today</button>
+            <button type="button" class="preset-pill" data-utterance="Why do stars twinkle?" data-area="living_room">Why do stars twinkle?</button>
+          </div>
+
+          <!-- Live Pipeline Stages -->
+          <div class="wb-stages" id="sim-stages">
+            <div class="stage-node" data-stage="pregate">
+              <div class="stage-name">Pre-gate</div>
+              <div class="stage-status">Pass</div>
+            </div>
+            <div class="stage-wire"></div>
+            <div class="stage-node" data-stage="jev">
+              <div class="stage-name">Jev System One</div>
+              <div class="stage-status">1 request</div>
+            </div>
+            <div class="stage-wire"></div>
+            <div class="stage-node" data-stage="policy">
+              <div class="stage-name">Policy engine</div>
+              <div class="stage-status">p = 0.94 ≥ 0.70</div>
+            </div>
+            <div class="stage-wire"></div>
+            <div class="stage-node" data-stage="guard">
+              <div class="stage-name">Safety guard</div>
+              <div class="stage-status">Verified</div>
+            </div>
+            <div class="stage-wire"></div>
+            <div class="stage-node" data-stage="execute">
+              <div class="stage-name">Dispatch</div>
+              <div class="stage-status">chime_success</div>
+            </div>
+          </div>
+
+          <!-- Workbench Split Output -->
+          <div class="wb-grid">
+            <!-- Left: Probabilities & Policy Trace -->
+            <div class="wb-pane">
+              <div class="pane-header">
+                <span class="pane-title">Choice probabilities</span>
+                <span class="pane-meta" id="sim-latency">1 Jev request</span>
+              </div>
+              <div class="prob-list" id="sim-probs">
+                <!-- Populated dynamically by app.js -->
+              </div>
+              <div class="policy-note" id="sim-policy-note">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Right: Guarded Outcome & Service Call Payload -->
+            <div class="wb-pane wb-pane-right">
+              <div class="pane-header">
+                <span class="pane-title">Outcome and service calls</span>
+                <span class="outcome-badge" id="sim-outcome-badge">EXECUTED</span>
+              </div>
+              <div class="reply-banner" id="sim-reply-banner">
+                <!-- Populated dynamically -->
+              </div>
+              <pre class="code-out"><code id="sim-payload"></code></pre>
+              <div class="confirm-bar hidden" id="sim-confirm-bar">
+                <span>Confirm within 60 seconds</span>
+                <div class="confirm-actions">
+                  <button type="button" id="sim-confirm-yes" class="btn-confirm-yes">Yes</button>
+                  <button type="button" id="sim-confirm-no" class="btn-confirm-no">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Metrics Grid -->
+    <section class="metrics-strip">
+      <div class="container">
+        <div class="metrics-grid reveal">
+          <div class="metric-cell">
+            <div class="metric-value">1 <span class="metric-unit">call</span></div>
+            <div class="metric-label">Jev request per turn</div>
+            <p class="metric-desc">Parallel Choice and Noul questions resolved within a 1.2s attempt timeout.</p>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-value">448</div>
+            <div class="metric-label">Golden eval cases</div>
+            <p class="metric-desc">Checked against StubHA across lights, climate, music, calendars, safety, and prompt injection.</p>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-value">653</div>
+            <div class="metric-label">Offline unit tests</div>
+            <p class="metric-desc">Deterministic fakes, a fixed clock, fixture overlays, and zero hardcoded entity IDs.</p>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-value">$0.042</div>
+            <div class="metric-label">Per 1M input tokens</div>
+            <p class="metric-desc">Input token rate for Jev classification. Chat models run only for open-ended questions.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Pipeline Section -->
+    <section id="pipeline" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2>How a voice turn runs</h2>
+        </div>
+
+        <div class="arch-board spotlight-card reveal">
+          <div class="crosshair tl" aria-hidden="true"></div>
+          <div class="crosshair tr" aria-hidden="true"></div>
+          <div class="crosshair bl" aria-hidden="true"></div>
+          <div class="crosshair br" aria-hidden="true"></div>
+
+          <div class="arch-flow" role="tablist" aria-label="Architecture modules">
+            <button type="button" class="arch-step active" data-arch="bridge" role="tab" aria-selected="true">
+              <span class="arch-name">HA voice bridge</span>
+              <span class="arch-file">custom_components/house_intent</span>
+            </button>
+            <div class="arch-connector" aria-hidden="true"></div>
+            <button type="button" class="arch-step" data-arch="pregate" role="tab" aria-selected="false">
+              <span class="arch-name">Pre-gate and extract</span>
+              <span class="arch-file">safety.py, extract.py</span>
+            </button>
+            <div class="arch-connector" aria-hidden="true"></div>
+            <button type="button" class="arch-step" data-arch="jev" role="tab" aria-selected="false">
+              <span class="arch-name">Jev System One</span>
+              <span class="arch-file">questions.py, jev.py</span>
+            </button>
+            <div class="arch-connector" aria-hidden="true"></div>
+            <button type="button" class="arch-step" data-arch="policy" role="tab" aria-selected="false">
+              <span class="arch-name">Policy engine</span>
+              <span class="arch-file">policy.py, resolve.py</span>
+            </button>
+            <div class="arch-connector" aria-hidden="true"></div>
+            <button type="button" class="arch-step" data-arch="executor" role="tab" aria-selected="false">
+              <span class="arch-name">Guard and dispatch</span>
+              <span class="arch-file">executor.py, luna, hermes</span>
+            </button>
+          </div>
+
+          <div class="arch-detail" id="arch-detail">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Capabilities Grid -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2>Routing, profiles, and offline tests</h2>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Card 1: Wide - Probabilistic Policy -->
+          <article class="bento-card bento-span-7 spotlight-card reveal">
+            <h3>Minimum-confidence policy gating</h3>
+            <p>
+              Decision confidence takes the minimum of every probability read, summing readings that produce the same service calls. Ambiguous targets ask for clarification instead of guessing.
+            </p>
+            <div class="threshold-viz">
+              <div class="thresh-row">
+                <span class="thresh-label"><code>clarify_floor</code></span>
+                <div class="thresh-bar"><span style="width: 45%" class="fill-amber"></span></div>
+                <span class="thresh-val">0.45</span>
+              </div>
+              <div class="thresh-row">
+                <span class="thresh-label"><code>act</code></span>
+                <div class="thresh-bar"><span style="width: 70%" class="fill-cyan"></span></div>
+                <span class="thresh-val">0.70</span>
+              </div>
+              <div class="thresh-row">
+                <span class="thresh-label"><code>high_stakes_act</code></span>
+                <div class="thresh-bar"><span style="width: 85%" class="fill-violet"></span></div>
+                <span class="thresh-val">0.85</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2: Narrow - Per-Person Profiles -->
+          <article class="bento-card bento-span-5 spotlight-card reveal">
+            <h3>Per-person wake words and calendars</h3>
+            <p>
+              Map each Voice PE Assist pipeline to a household member. Calendars stay out of Jev's voice scope so event titles cannot inject prompts.
+            </p>
+            <div class="profile-switcher">
+              <div class="profile-tabs" role="tablist">
+                <button type="button" class="profile-tab active" data-profile="riley">Riley</button>
+                <button type="button" class="profile-tab" data-profile="morgan">Morgan</button>
+              </div>
+              <div class="profile-card" id="profile-card">
+                <div class="pf-row"><span>Wake word</span><code>"Hey Assistant"</code></div>
+                <div class="pf-row"><span>Agent</span><code>conversation.jev_riley</code></div>
+                <div class="pf-row"><span>Unit</span><code>Fahrenheit (°F)</code></div>
+                <div class="pf-row"><span>Calendar</span><code>calendar.riley</code></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3: Hybrid Backends -->
+          <article class="bento-card bento-span-4 spotlight-card reveal">
+            <h3>Optional Luna and Hermes backends</h3>
+            <p>
+              Home commands run through Jev without waiting on a chat model. Open-ended questions route to OpenAI <code>gpt-6-luna</code> or a <code>Hermes</code> agent, returning to Jev after 30s of silence.
+            </p>
+            <div class="mini-stack">
+              <div class="stack-pill"><strong>Jev</strong> <span>System One</span></div>
+              <div class="stack-pill"><strong>Luna</strong> <span>gpt-6-luna</span></div>
+              <div class="stack-pill"><strong>Hermes</strong> <span>30s idle return</span></div>
+            </div>
+          </article>
+
+          <!-- Card 4: Dynamic Catalog -->
+          <article class="bento-card bento-span-4 spotlight-card reveal">
+            <h3>Live Home Assistant catalog sync</h3>
+            <p>
+              The catalog picks up Assist-exposed entities and rebuilds on registry changes. Scope rules support globs, aliases, lighting presets, and strict group areas.
+            </p>
+            <div class="code-chip-box">
+              <div class="code-line"><span class="tk-key">include_exposed</span> = <span class="tk-val">true</span></div>
+              <div class="code-line"><span class="tk-key">"light.pendant_*"</span> = [<span class="tk-str">"Pendant"</span>]</div>
+              <div class="code-line"><span class="tk-key">strict_group_areas</span> = <span class="tk-val">true</span></div>
+              <div class="code-line"><span class="tk-key">exclude</span> = [<span class="tk-str">"calendar.*"</span>]</div>
+            </div>
+          </article>
+
+          <!-- Card 5: Offline Eval & TUI -->
+          <article class="bento-card bento-span-4 spotlight-card reveal">
+            <h3>StubHA demo and golden evals</h3>
+            <p>
+              Test routing without touching real devices. StubHA uses a fixed clock, state overrides, fixture overlays like <code>--overlay office_room</code>, and a terminal UI.
+            </p>
+            <div class="tag-cloud">
+              <span>light_area (42)</span>
+              <span>safety (38)</span>
+              <span>music (35)</span>
+              <span>calendar (30)</span>
+              <span>clarify (26)</span>
+              <span>adversarial (19)</span>
+              <span>unseen_entity (19)</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Defense-in-Depth Safety Inspector -->
+    <section id="safety" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2>Four safety checks before execution</h2>
+        </div>
+
+        <div class="safety-panel spotlight-card reveal">
+          <div class="safety-cases" id="safety-cases" role="list">
+            <button type="button" class="safety-case active" data-case="0">
+              <span class="case-badge badge-refused">Layer 1 blocked</span>
+              <span class="case-text">"Unlock the front door"</span>
+            </button>
+            <button type="button" class="safety-case" data-case="1">
+              <span class="case-badge badge-refused">AST blocked</span>
+              <span class="case-text">"Run the welcome home script"</span>
+            </button>
+            <button type="button" class="safety-case" data-case="2">
+              <span class="case-badge badge-refused">Area blocked</span>
+              <span class="case-text">"Open the garage shutter"</span>
+            </button>
+            <button type="button" class="safety-case" data-case="3">
+              <span class="case-badge badge-allowed">Allowed</span>
+              <span class="case-text">"Turn on the garage lights"</span>
+            </button>
+            <button type="button" class="safety-case" data-case="4">
+              <span class="case-badge badge-allowed">Read-only</span>
+              <span class="case-text">"Is the front door locked?"</span>
+            </button>
+          </div>
+
+          <div class="safety-inspector" id="safety-inspector">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quickstart & Production Deploy -->
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2>Run locally or deploy</h2>
+          <p>Requires Python 3.12+ and <code>uv</code>.</p>
+        </div>
+
+        <div class="terminal-shell spotlight-card reveal">
+          <div class="crosshair tl" aria-hidden="true"></div>
+          <div class="crosshair tr" aria-hidden="true"></div>
+          <div class="crosshair bl" aria-hidden="true"></div>
+          <div class="crosshair br" aria-hidden="true"></div>
+
+          <div class="term-tabs-bar">
+            <div class="term-tabs" role="tablist">
+              <button type="button" class="term-tab active" data-tab="demo" role="tab" aria-selected="true">StubHA demo</button>
+              <button type="button" class="term-tab" data-tab="eval" role="tab" aria-selected="false">Golden eval</button>
+              <button type="button" class="term-tab" data-tab="deploy" role="tab" aria-selected="false">Production bridge</button>
+            </div>
+            <button type="button" class="term-copy-btn" id="term-copy-btn">
+              <span>Copy commands</span>
+            </button>
+          </div>
+
+          <div class="term-body" id="term-body">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Horizon CTA -->
+    <section class="cta-horizon">
+      <div class="horizon-arc" aria-hidden="true"></div>
+      <div class="container cta-inner reveal">
+        <h2>Try House Intent with StubHA</h2>
+        <p>
+          Run 653 offline tests with fictional fixtures, then point <code>HOUSE_INTENT_CONFIG_DIR</code> at your own configuration.
+        </p>
+        <div class="hero-cta">
+          <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer" class="btn-primary">
+            <span>Clone on GitHub</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </a>
+          <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/home-assistant.md" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+            <span>Home Assistant setup guide</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-name">House Intent</span>
+        <span class="footer-muted">Voice command router for Home Assistant, routed by Jev (TypeSafe System One)</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/usage.md" target="_blank" rel="noopener noreferrer">Usage guide</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/home-assistant.md" target="_blank" rel="noopener noreferrer">HA setup</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/eval/GOLDEN.md" target="_blank" rel="noopener noreferrer">Golden eval</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./v1-app.js"></script>
+  <script src="./switcher.js"></script>
+</body>
+</html>

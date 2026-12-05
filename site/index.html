@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Intent</title>
+  <meta name="description" content="Deterministic voice routing for Home Assistant." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./refraction.css" />
+</head>
+<body>
+  <header class="v-header">
+    <div class="v-wrap v-header-inner">
+      <a href="#top" class="v-logo">
+        <svg width="18" height="18" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M14 4L24 14V23H4V14L14 4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M14 11L17.5 14.5L14 18L10.5 14.5L14 11Z" fill="currentColor"/>
+        </svg>
+        <span>House Intent</span>
+      </a>
+      <nav class="v-nav" aria-label="Primary">
+        <a href="#architecture">Architecture</a>
+        <a href="#safety">Safety</a>
+        <a href="#install">Install</a>
+      </nav>
+      <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer" class="v-link-btn">GitHub ↗</a>
+    </div>
+  </header>
+
+  <main id="top" class="v-wrap">
+    <!-- Continuous Architectural Ruled Frame (vercel.com signature) -->
+    <div class="v-frame">
+
+      <!-- Band 1: Hero + Dimensional Optical Prism Canvas -->
+      <section class="v-hero">
+        <div class="v-hero-head">
+          <h1>Voice routing for Home Assistant.</h1>
+          <p>One structured Jev classification per turn. Four safety checks before any device acts.</p>
+          <div class="v-actions">
+            <a href="#install" class="v-btn-primary">Run StubHA</a>
+            <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer" class="v-btn-secondary">Read the source ↗</a>
+          </div>
+        </div>
+
+        <!-- Dimensional Prism Canvas spanning full frame width -->
+        <div class="v-prism-stage">
+          <canvas id="prism-canvas" aria-hidden="true"></canvas>
+          <div class="v-prism-bar">
+            <div class="v-prism-tabs" role="tablist" aria-label="Sample voice commands">
+              <button type="button" class="v-tab active" role="tab" aria-selected="true" data-cmd="Dim the living room lights to 30%" data-area="living_room">Dim living room 30%</button>
+              <button type="button" class="v-tab" role="tab" aria-selected="false" data-cmd="Unlock the front door" data-area="living_room">Unlock front door</button>
+              <button type="button" class="v-tab" role="tab" aria-selected="false" data-cmd="Turn on the espresso machine" data-area="kitchen">Turn on espresso</button>
+              <button type="button" class="v-tab" role="tab" aria-selected="false" data-cmd="Make the bedroom lights warmer" data-area="bedroom">Bedroom warmer</button>
+            </div>
+            <div class="v-prism-readout" id="v-readout">
+              <code>light.turn_on(6 dimmable @ 30%, 3 on/off)</code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Band 2: Two-column ruled architectural split -->
+      <section id="architecture" class="v-split">
+        <div class="v-cell">
+          <h2>Single-pass classification.</h2>
+          <p class="v-muted">Every turn sends one closed-set Jev request over your live Home Assistant catalog. Equivalent call signatures combine probabilities before checking the threshold.</p>
+          <pre class="v-code"><code>$ uv run house-intent ask "dim living room to 30%" --no-llm
+
+  intent     device_control   0.98
+  scope      living_room      0.94
+  action     set_brightness   0.96
+  guard      verified
+
+  → light.turn_on  brightness_pct=30  (6 entities)
+  → light.turn_on  {}                 (3 on/off)</code></pre>
+        </div>
+
+        <div id="safety" class="v-cell">
+          <h2>Four layers before execution.</h2>
+          <p class="v-muted">No model output can introduce an unknown target or bypass the executor guard.</p>
+          <table class="v-table">
+            <thead>
+              <tr>
+                <th scope="col">Layer</th>
+                <th scope="col">Module</th>
+                <th scope="col">Enforces</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Pre-gate</td>
+                <td><code>safety.py</code></td>
+                <td>Blocks lock, alarm, and garage actuation before Jev runs</td>
+              </tr>
+              <tr>
+                <td>Template scan</td>
+                <td><code>catalog.py</code></td>
+                <td>Flags scripts and Jinja templates referencing denied domains</td>
+              </tr>
+              <tr>
+                <td>Policy engine</td>
+                <td><code>policy.py</code></td>
+                <td>Requires p ≥ 0.70 to act and p ≥ 0.85 for high-stakes switches</td>
+              </tr>
+              <tr>
+                <td>Executor guard</td>
+                <td><code>executor.py</code></td>
+                <td>Re-checks every service call immediately before dispatch</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Band 3: Quiet asymmetric proof row -->
+      <section class="v-proof">
+        <div class="v-proof-lead">
+          <span class="v-big">1</span>
+          <span class="v-big-label">Jev request per turn</span>
+        </div>
+        <div class="v-proof-peers">
+          <div>
+            <strong>448</strong>
+            <span>Golden eval cases</span>
+          </div>
+          <div>
+            <strong>653</strong>
+            <span>Offline unit tests</span>
+          </div>
+          <div>
+            <strong>$0.042</strong>
+            <span>Per 1M input tokens</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Band 4: Minimal Install -->
+      <section id="install" class="v-install">
+        <div class="v-install-left">
+          <h2>Try StubHA locally.</h2>
+          <p class="v-muted">Requires Python 3.12+ and uv.</p>
+        </div>
+        <div class="v-install-right">
+          <pre class="v-code"><code>uv sync --locked
+uv run pytest
+uv run house-intent tui --ha stub --area living_room --no-llm</code></pre>
+          <button type="button" class="v-copy-btn" data-copy="uv sync --locked && uv run pytest && uv run house-intent tui --ha stub --area living_room --no-llm">Copy commands</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="v-footer">
+    <div class="v-wrap v-footer-inner">
+      <span>House Intent</span>
+      <div class="v-footer-links">
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/usage.md" target="_blank" rel="noopener noreferrer">Usage ↗</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/home-assistant.md" target="_blank" rel="noopener noreferrer">Home Assistant setup ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./router-engine.js"></script>
+  <script src="./refraction.js"></script>
+  <script src="./switcher.js"></script>
+</body>
+</html>

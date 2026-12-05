@@ -315,6 +315,10 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("action", choices=("list", "forget"))
     m.add_argument("id", nargs="?", help="fact id to forget")
     m.add_argument("--person", help="list what this person's requests see (household + own)")
+    d = sub.add_parser("dashboard", help="launch the interactive visual routing dashboard")
+    d.add_argument("--host", default="127.0.0.1", help="bind host (default: 127.0.0.1)")
+    d.add_argument("--port", type=int, default=8765, help="bind port (default: 8765)")
+    d.add_argument("--live-jev", action="store_true", help="use the real Jev API when TYPESAFE_API_KEY is set")
     return p
 
 
@@ -328,6 +332,11 @@ def main(argv: list[str] | None = None) -> int:
             return asyncio.run(_tui(args))
         if args.command == "memory":
             return _memory(args)
+        if args.command == "dashboard":
+            from house_intent.dashboard.server import run_dashboard
+
+            run_dashboard(args.host, args.port, prefer_live_jev=args.live_jev)
+            return EXIT_OK
         return asyncio.run(_eval(args))
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)

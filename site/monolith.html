@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Intent: Monolith</title>
+  <meta name="description" content="Deterministic voice routing for Home Assistant." />
+  <meta name="theme-color" content="#030304" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./monolith.css" />
+</head>
+<body>
+  <canvas id="mono-canvas" aria-hidden="true"></canvas>
+
+  <header class="m-nav">
+    <div class="m-wrap m-nav-inner">
+      <a href="#top" class="m-brand">House Intent</a>
+
+      <!-- Minimal 4-mode IoT network centerpiece switcher -->
+      <div class="m-modes" role="tablist" aria-label="Centerpiece variations">
+        <button type="button" class="m-mode active" role="tab" aria-selected="true" data-scene="mesh">Mesh</button>
+        <button type="button" class="m-mode" role="tab" aria-selected="false" data-scene="rings">Rings</button>
+        <button type="button" class="m-mode" role="tab" aria-selected="false" data-scene="matrix">Matrix</button>
+        <button type="button" class="m-mode" role="tab" aria-selected="false" data-scene="field">Field</button>
+      </div>
+
+      <div class="m-links">
+        <a href="#spec">Architecture</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Pure Full-Viewport 3D Kinetic Sculpture + Single Minimal Prompt Line -->
+    <section class="m-hero">
+      <div class="m-wrap m-hero-inner">
+        <div class="m-title-wrap">
+          <h1>House Intent</h1>
+          <p>Deterministic voice routing for Home Assistant.</p>
+        </div>
+
+        <div class="m-prompt-zone">
+          <form id="mn-form" class="m-line-form">
+            <label for="mn-input" class="m-caret" aria-label="Test a voice command">&gt;</label>
+            <input id="mn-input" type="text" value="Dim the living room lights to 30%" placeholder="Type a voice command" autocomplete="off" spellcheck="false" />
+            <button type="submit" class="m-send">Run</button>
+          </form>
+
+          <div class="m-status" id="mn-status" data-kind="executed">
+            <code id="mn-output">light.turn_on · 6 dimmable (30%), 3 on/off · p=0.94</code>
+            <span class="m-confirm hidden" id="mn-confirm">
+              <button type="button" id="mn-yes">Confirm</button>
+              <button type="button" id="mn-no">Cancel</button>
+            </span>
+          </div>
+
+          <div class="m-examples">
+            <button type="button" class="m-ex active" data-cmd="Dim the living room lights to 30%" data-area="living_room">dim lights</button>
+            <button type="button" class="m-ex" data-cmd="Unlock the front door" data-area="living_room">unlock door</button>
+            <button type="button" class="m-ex" data-cmd="Turn on the espresso machine" data-area="kitchen">espresso</button>
+            <button type="button" class="m-ex" data-cmd="Make the bedroom lights warmer" data-area="bedroom">warmer</button>
+            <button type="button" class="m-ex" data-cmd="Why do stars twinkle?" data-area="living_room">open question</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Single Wide Monochrome Specification Section -->
+    <section id="spec" class="m-spec">
+      <div class="m-wrap">
+        <div class="m-spec-head">
+          <h2>Built for real registries.</h2>
+          <p>One Jev request classifies intent and targets per turn. Four layers verify every service call before Home Assistant runs it.</p>
+        </div>
+
+        <table class="m-table">
+          <tbody>
+            <tr>
+              <th>Routing</th>
+              <td>1 Jev (TypeSafe System One) request per turn at $0.042 per 1M input tokens.</td>
+            </tr>
+            <tr>
+              <th>Safety</th>
+              <td>Layer 1 lock pre-gate, Jinja template AST scan, confidence floor (0.70 / 0.85), executor guard.</td>
+            </tr>
+            <tr>
+              <th>Privacy</th>
+              <td>Per-person wake words in <code>people.toml</code>. <code>calendar.*</code> stays out of Jev scope.</td>
+            </tr>
+            <tr>
+              <th>Verification</th>
+              <td>448 golden evaluation cases and 653 offline unit tests against StubHA.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="m-install">
+          <code>uv sync --locked &amp;&amp; uv run house-intent tui --ha stub --area living_room --no-llm</code>
+          <button type="button" class="m-copy" data-copy="uv sync --locked && uv run house-intent tui --ha stub --area living_room --no-llm">Copy</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="m-foot">
+    <div class="m-wrap m-foot-inner">
+      <span>House Intent</span>
+      <div class="m-foot-links">
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/home-assistant.md" target="_blank" rel="noopener noreferrer">Setup ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./router-engine.js"></script>
+  <script src="./monolith.js"></script>
+  <script src="./switcher.js"></script>
+</body>
+</html>
