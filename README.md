@@ -19,7 +19,7 @@ These commands use StubHA, an in-memory Home Assistant demo. `--no-llm` disables
 
 ## Connect Home Assistant
 
-House Intent reads your home from Home Assistant: areas are rooms, floors group them, and the entities you expose to Assist are what voice can control. It needs no config files. Add optional overrides in `~/.config/ha-jev/config/` for extra names, per-room defaults, household members, safety additions, or new device kinds. See the [configuration guide](docs/configuration.md). See the [Home Assistant setup guide](docs/home-assistant.md) for real-HA access and the authenticated voice bridge. See the [usage guide](docs/usage.md) for routing, optional backends, and local data.
+House Intent reads your home from Home Assistant: areas are rooms, floors group them, and the entities you expose to Assist are what voice can control. It needs no config files. Add optional overrides in `~/.config/ha-jev/config/` for extra names, per-room defaults, household members, safety additions, or new device kinds. See the [configuration guide](docs/configuration.md). See the [Home Assistant setup guide](docs/home-assistant.md) for real-HA access and the authenticated voice bridge. See the [usage guide](docs/usage.md) for routing, optional backends, and local data. To let AI agents such as Claude Code use your home, see [Connect AI agents over MCP](docs/home-assistant.md#connect-ai-agents-over-mcp).
 
 ## Evaluate
 
@@ -30,7 +30,7 @@ The validator runs offline. The CLI eval calls Jev against the fictional home an
 
 ## Project layout
 
-- `src/ha_jev/` holds the router, policy, CLI, and bridge.
+- `src/ha_jev/` holds the router, policy, CLI, bridge, and MCP endpoint.
 - `custom_components/ha_jev/` provides Home Assistant conversation, STT, TTS, and schedules.
 - `demo/` is the fictional demo home: its registry snapshot, states and `config/`, used by StubHA, tests and eval.
 - `tests/` and `eval/` exercise routing, safety, and integration behavior.

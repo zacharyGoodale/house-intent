@@ -6,11 +6,14 @@ import asyncio
 import hmac
 import json
 import os
+import signal
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from aiohttp import web
+
+from ha_jev.mcp_server import create_mcp_app
 
 
 @dataclass
@@ -95,11 +98,11 @@ async def build_app(args):
     identities = json.loads(Path(args.users_file).read_text())
     if not isinstance(identities, dict) or not identities:
         raise ValueError("Users file must map HA user IDs to token_env and optional person")
-    users, resources = {}, []
+    users, resources, mcp_keys = {}, [], {}
     memory = MemoryStore.from_settings(settings.memory)
     try:
         for uid, config in identities.items():
-            if not isinstance(config, dict) or set(config) - {"token_env", "person", "allow_hermes"}:
+            if not isinstance(config, dict) or set(config) - {"token_env", "person", "allow_hermes", "mcp_key_env"}:
                 raise ValueError("Invalid user configuration")
             token = os.environ.get(config.get("token_env", ""), "")
             if not token:
@@ -123,7 +126,15 @@ async def build_app(args):
             core = await Core.create(settings, ha, jev, fallback,
                                      memory=memory)
             users[uid] = UserRuntime(core, person)
+            if config.get("mcp_key_env"):
+                mcp_key = os.environ.get(config["mcp_key_env"], "")
+                if len(mcp_key) < 32:
+                    raise ValueError("Mapped MCP key environment variable must hold at least 32 characters")
+                if mcp_key == key or mcp_key in mcp_keys:
+                    raise ValueError("Each MCP key must be unique and differ from HA_JEV_BRIDGE_KEY")
+                mcp_keys[mcp_key] = users[uid]
         app = create_app(users, key)
+        mcp_app = create_mcp_app(mcp_keys) if mcp_keys else None
     except BaseException:
         for resource in reversed(resources):
             await (resource.aclose() if hasattr(resource, "aclose") else resource.close())
@@ -133,7 +144,28 @@ async def build_app(args):
         for resource in reversed(resources):
             await (resource.aclose() if hasattr(resource, "aclose") else resource.close())
     app.on_cleanup.append(close)
-    return app
+    return app, mcp_app
+
+
+async def serve(args):
+    app, mcp_app = await build_app(args)
+    runners = []
+    try:
+        for application, port in ((app, args.port), (mcp_app, args.mcp_port)):
+            if application is None:
+                continue
+            runner = web.AppRunner(application, access_log=None)
+            runners.append(runner)
+            await runner.setup()
+            await web.TCPSite(runner, "127.0.0.1", port).start()
+        stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):  # systemd stops with SIGTERM; still clean up
+            loop.add_signal_handler(sig, stop.set)
+        await stop.wait()
+    finally:
+        for runner in reversed(runners):  # MCP first, bridge (which owns resources) last
+            await runner.cleanup()
 
 
 def main():
@@ -143,9 +175,15 @@ def main():
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--fallback", choices=["luna", "hermes"], default="luna")
     parser.add_argument("--no-llm", action="store_true")
+    parser.add_argument("--mcp-port", type=int, default=8767,
+                        help="loopback port for the MCP endpoint (only when a user sets mcp_key_env)")
     args = parser.parse_args()
     # TLS reverse proxy is the only LAN entry point. Never bind plaintext bearer API to LAN.
-    web.run_app(build_app(args), host="127.0.0.1", port=args.port, access_log=None)
+    # The MCP app gets its own port so `tailscale serve` can expose it without the bridge.
+    try:
+        asyncio.run(serve(args))
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":

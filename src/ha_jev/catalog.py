@@ -162,6 +162,24 @@ class Catalog:
             can.append("give the local weather")
         return f"By voice, this home can {_join(can)}." if can else ""
 
+    def inventory(self) -> dict[str, Any]:
+        """What an outside agent may ask about, by friendly name: rooms with their devices, plus modes and
+        lists. No entity IDs: agents still act only through natural language and the normal policy."""
+        rooms: dict[str, list[dict[str, Any]]] = {}
+        listed_elsewhere = set(self.scene_options) | set(self.todo_lists)  # under modes / lists below
+        for e in sorted(self.entities.values(), key=lambda e: normalize_name(e.name)):
+            if e.entity_id in listed_elsewhere:
+                continue
+            area = self.areas.get(e.area_id or "")
+            item = {"name": e.name, "kind": e.kind, "controllable": e.controllable and not e.denied}
+            if e.aliases:
+                item["aliases"] = list(e.aliases)
+            rooms.setdefault(area.name if area else "No room", []).append(item)
+        ordered = sorted(rooms, key=lambda r: (r == "No room", normalize_name(r)))
+        return {"rooms": [{"name": r, "devices": rooms[r]} for r in ordered],
+                "modes": sorted({self.name(k) for k in self.scene_options}, key=normalize_name),
+                "lists": sorted({self.name(k) for k in self.todo_lists}, key=normalize_name)}
+
     # ---- build --------------------------------------------------------------------------------
     @classmethod
     def build(cls, registry: Registry, states: Mapping[str, EntityState], scope: ScopeConfig,

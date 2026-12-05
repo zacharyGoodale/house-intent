@@ -17,3 +17,26 @@ Run the systemd installer as an administrator, with the account that owns the ch
     sudo bash deploy/install-system-service.sh --user hauser --repo-dir /srv/ha-jev
 
 The bridge listens on loopback. Put the Caddy CA certificate reported by the installer into the trusted CA configuration for the HA integration. For a manual deployment, run `uv run ha-jev-server --help` and provide the private user map and configuration directory. Terminate TLS before accepting requests from another machine.
+
+## Connect AI agents over MCP
+
+The bridge can also serve an MCP endpoint with two tools:
+
+- `ask_house` forwards natural-language text to the same router, so Jev routing, the safety policy and confirmations all still apply. The agent never makes raw Home Assistant service calls.
+- `list_devices` returns the rooms, devices, modes and lists in scope, by friendly name, with each device's kind and whether voice can control it. It reads the in-memory catalog, so it calls neither Home Assistant nor Jev, and it never returns entity IDs.
+
+The tool guidance tells agents to call `ask_house` directly when the user names a device, room, scene or command, and to use `list_devices` only for discovery. A direct call is one round trip. Friendly names, aliases and list names are visible to any agent that connects, so rename anything you would not want an agent to see.
+
+To turn it on, add `mcp_key_env` to a user in `users.json`, and put a random key of at least 32 characters in `service.env` under that name. Each key belongs to exactly one Home Assistant user. It must differ from `HA_JEV_BRIDGE_KEY` and from every other MCP key.
+
+    {"<ha-user-id>": {"token_env": "HA_TOKEN_LOCAL_USER", "mcp_key_env": "HA_JEV_MCP_KEY_LOCAL_USER"}}
+
+The endpoint listens on `127.0.0.1:8767` (change it with `--mcp-port`). It runs on its own port so you can publish it without exposing the bridge. To publish it only to your tailnet with HTTPS:
+
+    tailscale serve --bg --https=8767 http://127.0.0.1:8767
+
+Run `tailscale serve status` first and pick an HTTPS port that is not already in use; reusing a port replaces whatever it served. An agent on a tailnet device can then connect to `https://<machine>.<tailnet>.ts.net:8767/mcp` with the header `Authorization: Bearer <key>`. For example, in Claude Code:
+
+    claude mcp add --transport http house https://<machine>.<tailnet>.ts.net:8767/mcp --header "Authorization: Bearer $HA_JEV_MCP_KEY"
+
+Requests that carry a browser `Origin` header are refused. Follow-up turns such as "yes" use the MCP session, so an agent can relay confirmation prompts. ChatGPT and claude.ai connect from their vendors' servers, so they cannot reach a tailnet-only address. Do not use `tailscale funnel` with this endpoint until it supports OAuth.
