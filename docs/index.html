@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Intent</title>
+  <meta name="description" content="Home Assistant voice agent with cascaded routing, powered by Jev and Hermes." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">House Intent</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#routing">Routing</a>
+        <a href="#mcp">MCP</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-copy">
+        <h1>House Intent</h1>
+        <p class="hero-lead">Home Assistant voice agent with cascaded routing.</p>
+        <p class="hero-powered">Powered by Jev and Hermes.</p>
+      </div>
+
+      <div class="hero-stage" id="hero-stage">
+        <div class="hero-puck" id="hero-puck">
+          <video
+            id="hero-puck-loop"
+            class="demo-video puck-video-loop"
+            width="800"
+            height="640"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="auto"
+            aria-hidden="true"
+          >
+            <source src="./media/hero-puck-loop.webm" type="video/webm" />
+            <source src="./media/hero-puck-loop.mp4" type="video/mp4" />
+          </video>
+          <video
+            id="hero-puck-intro"
+            class="demo-video puck-video-intro"
+            width="800"
+            height="640"
+            autoplay
+            muted
+            playsinline
+            preload="auto"
+            aria-label="Voice assistant puck activating its blue LED ring"
+          >
+            <source src="./media/hero-puck.webm" type="video/webm" />
+            <source src="./media/hero-puck.mp4" type="video/mp4" />
+          </video>
+        </div>
+
+        <div class="hero-glass-wrap">
+          <div class="hero-glass-pane" id="hero-glass-pane">
+            <video
+              id="hero-term"
+              class="demo-video term-video"
+              width="838"
+              height="480"
+              autoplay
+              muted
+              playsinline
+              preload="auto"
+              aria-label="Live classification, safety check, and Home Assistant service call telemetry"
+            >
+              <source src="./media/hero-term.webm" type="video/webm" />
+              <source src="./media/hero-term.mp4" type="video/mp4" />
+            </video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Cascaded Routing -->
+    <section id="routing" class="feature-band">
+      <div class="container feature-grid">
+        <div class="feature-copy">
+          <h2>Cascaded routing</h2>
+          <p>Everyday home commands stay fast and predictable. Open-ended questions escalate only when needed.</p>
+          <ul class="caret-list">
+            <li>Single-pass Jev routing completes end-to-end in under 200ms</li>
+            <li>Complex queries hand off to Hermes for deeper reasoning</li>
+            <li>Safety pre-gate and guard verify every service call before it runs</li>
+          </ul>
+        </div>
+
+        <div class="feature-media">
+          <video
+            class="demo-video"
+            width="1440"
+            height="1000"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            aria-label="Terminal demonstration of cascaded routing from Jev for lighting control to Hermes for open-ended questions"
+          >
+            <source src="./media/house-intent-cascade.webm" type="video/webm" />
+            <source src="./media/house-intent-cascade.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Bring Your Own Agent (MCP) -->
+    <section id="mcp" class="feature-band">
+      <div class="container feature-grid feature-grid-reverse">
+        <div class="feature-media">
+          <video
+            class="demo-video"
+            width="1520"
+            height="880"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            aria-label="Claude Code calling the House Intent MCP tool to dim living room lights"
+          >
+            <source src="./media/house-intent-mcp.webm" type="video/webm" />
+            <source src="./media/house-intent-mcp.mp4" type="video/mp4" />
+          </video>
+        </div>
+
+        <div class="feature-copy">
+          <h2>Bring your own agent</h2>
+          <p>Connect any MCP client to your home without exposing raw Home Assistant controls.</p>
+          <ul class="caret-list">
+            <li>Routes every tool call through the same policy and safety guards</li>
+            <li>Works with Claude Code, Hermes, or any MCP-compatible agent</li>
+            <li>Locks, alarms, and private calendars stay protected by default</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>House Intent</span>
+      <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
