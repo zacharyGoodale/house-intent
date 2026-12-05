@@ -1,4 +1,4 @@
-"""Assist raw PCM to Mac mini WAV HTTP transcription."""
+"""Assist raw PCM to WAV transcription through the House Intent speech service."""
 from homeassistant.components import stt
 from .client import ServiceError
 
@@ -10,7 +10,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class JevSTT(stt.SpeechToTextEntity):
     def __init__(self, entry):
         self.client = entry.runtime_data["speech"]
-        self._attr_name = "Mac mini Parakeet"
+        self._attr_name = "House Intent speech-to-text"
         self._attr_unique_id = entry.entry_id + "-stt"
 
     @property

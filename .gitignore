@@ -13,3 +13,4 @@ logs/
 config/private/
 memory.json
 *.key
+.runtime/

@@ -8,7 +8,7 @@
 
 ## Install the voice bridge
 
-Copy `custom_components/house_intent` into your Home Assistant `custom_components` directory and restart Home Assistant. The integration needs the authenticated core bridge URL and, for STT and TTS, a compatible HTTPS speech service. Configure service addresses and keys in the integration flow. Use a trusted certificate on each endpoint.
+Copy `custom_components/house_intent` into your Home Assistant `custom_components` directory and restart Home Assistant. The integration needs the authenticated bridge URL. The speech service is optional: add its URL and key to get House Intent's STT and TTS entities, or leave them empty and choose any other speech provider in the Assist pipeline. See the [voice pipeline guide](speech.md). Configure service addresses and keys in the integration flow. Use a trusted certificate on each endpoint.
 
 For a same-host Linux deployment, install the project's dependencies and make Caddy available on `PATH`. Copy the files in `deploy/*.example` for the service environment and user mapping to `~/.config/house-intent/service.env` and `~/.config/house-intent/users.json`. Put your private TOML files in `~/.config/house-intent/config/`. In the user mapping, replace the example key with the Home Assistant user ID and set the named environment variable to that user's HA token. Choose a separate bridge key of at least 32 characters. The example enables the OpenAI fallback. Adjust it if you use another backend.
 

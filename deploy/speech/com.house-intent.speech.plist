@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Per-user LaunchAgent for the speech service. Replace /ABSOLUTE/REPO with the checkout path
+     and /ABSOLUTE/HOME with your home directory. -->
+<plist version="1.0"><dict>
+<key>Label</key><string>com.house-intent.speech</string>
+<key>ProgramArguments</key><array>
+  <string>/ABSOLUTE/REPO/.venv/bin/house-intent-speech</string>
+  <string>--env-file</string><string>/ABSOLUTE/HOME/.config/house-intent/speech.env</string>
+</array>
+<key>WorkingDirectory</key><string>/ABSOLUTE/REPO</string>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin</string></dict>
+<key>RunAtLoad</key><true/>
+<key>KeepAlive</key><true/>
+<key>ThrottleInterval</key><integer>10</integer>
+<key>StandardOutPath</key><string>/ABSOLUTE/REPO/logs/speech.log</string>
+<key>StandardErrorPath</key><string>/ABSOLUTE/REPO/logs/speech-error.log</string>
+</dict></plist>

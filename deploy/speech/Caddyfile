@@ -1,0 +1,26 @@
+{
+    auto_https disable_redirects
+    servers {
+        timeouts {
+            read_body 15s
+        }
+    }
+}
+
+https://speech.home.arpa:8443 {
+    # Replace with the speech host LAN address and the exact client addresses (DHCP reservations).
+    # Bind only the LAN interface; the speech service itself stays on loopback.
+    bind 192.168.1.50
+    tls internal
+    @allowed remote_ip 192.168.1.10 192.168.1.11
+    handle @allowed {
+        request_body {
+            max_size 3MB
+        }
+        # Native WebSocket upgrades pass through this route; retain IP allowlisting.
+        reverse_proxy 127.0.0.1:8765
+    }
+    handle {
+        respond "Forbidden" 403
+    }
+}
