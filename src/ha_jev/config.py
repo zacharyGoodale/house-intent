@@ -66,6 +66,10 @@ class HermesSettings:
     cached_per_m: float = 0.0
     output_per_m: float = 0.0
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.relaxed_streaming, bool):
+            raise ConfigError("hermes.relaxed_streaming must be a boolean")
+
 
 @dataclass(frozen=True)
 class PolicySettings:

@@ -1779,6 +1779,8 @@ _INTENT_HANDLERS = {
     "activate_scene": lambda turn: _music(turn) or _band(turn, _act(turn)),
     calendars.INTENT: _calendar,
     "device_query": _query,
+    "date": lambda turn: _answered("Q_DATE", "date/now", {"now": turn.ctx.now}, (), turn.intent_p),
+    "time": lambda turn: _answered("Q_TIME", "time/now", {"now": turn.ctx.now}, (), turn.intent_p),
     "weather": _weather,
     "list_add": _list_add,
     "list_read": _list_read,

@@ -21,14 +21,48 @@ def modules(monkeypatch):
     class ConversationEntity(Entity):
         async def async_added_to_hass(self): pass
         async def async_will_remove_from_hass(self): pass
+        async def async_process(self, user):
+            log = ChatLog(user.conversation_id)
+            self.test_log = log
+            return await self._async_handle_message(user, log)
+    class ChatLog:
+        def __init__(self, cid):
+            self.conversation_id = cid
+            self.contents = []
+            self.deltas = []
+        def async_add_assistant_content_without_tools(self, content):
+            self.contents.append(content.content)
+        async def async_add_delta_content_stream(self, agent_id, source):
+            text = ""
+            async for delta in source:
+                self.deltas.append(delta)
+                text += delta.get("content", "")
+            self.contents.append(text)
+            yield SimpleNamespace(content=text)
     class IntentResponse:
         def __init__(self, language): self.language = language
         def async_set_error(self, code, message): self.error = (code, message)
         def async_set_speech(self, speech, extra_data=None): self.speech, self.extra_data = speech, extra_data
+    class ConfigFlow:
+        def __init_subclass__(cls, **kwargs): pass
+    class OptionsFlow:
+        def async_create_entry(self, **kwargs): return kwargs
+        def async_show_form(self, **kwargs): return kwargs
+    class Field(str):
+        def __new__(cls, name, default=None, description=None):
+            value = str.__new__(cls, name)
+            value.default = default
+            value.description = description
+            return value
+    module("voluptuous", Schema=lambda values: values, Required=Field, Optional=Field, In=lambda values: values,
+           All=lambda *validators: validators, Length=lambda **kwargs: kwargs, Coerce=lambda kind: kind, Range=lambda **kwargs: kwargs)
     module("homeassistant")
+    module("homeassistant.const", Platform=SimpleNamespace(CONVERSATION='conversation', STT='stt', TTS='tts'))
+    module("homeassistant.config_entries", ConfigFlow=ConfigFlow, OptionsFlow=OptionsFlow)
     module("homeassistant.components")
     module("homeassistant.helpers")
     module("homeassistant.components.conversation", ConversationEntity=ConversationEntity,
+           AssistantContent=lambda **kwargs: SimpleNamespace(**kwargs),
            ConversationEntityFeature=SimpleNamespace(CONTROL=1),
            ConversationResult=lambda response, cid, more=False: SimpleNamespace(response=response, conversation_id=cid, continue_conversation=more))
     enums = {name: SimpleNamespace(**{value: value for value in values}) for name, values in {
@@ -37,16 +71,27 @@ def modules(monkeypatch):
         "SpeechResultState": ["SUCCESS", "ERROR"]}.items()}
     module("homeassistant.components.stt", SpeechToTextEntity=Entity,
            SpeechResult=lambda text, state: SimpleNamespace(text=text, state=state), **enums)
-    module("homeassistant.components.tts", TextToSpeechEntity=Entity)
-    module("homeassistant.exceptions", HomeAssistantError=RuntimeError)
+    module("homeassistant.components.tts", TextToSpeechEntity=Entity,
+           TTSAudioResponse=lambda extension, data_gen: SimpleNamespace(extension=extension, data_gen=data_gen))
+    module("homeassistant.exceptions", HomeAssistantError=RuntimeError, ConfigEntryNotReady=RuntimeError)
+    module("homeassistant.helpers.aiohttp_client", async_get_clientsession=lambda hass: object())
+    module("homeassistant.helpers.selector", TextSelector=lambda config: str,
+           TextSelectorConfig=lambda **kwargs: kwargs, TextSelectorType=SimpleNamespace(PASSWORD='password'))
     module("homeassistant.helpers.intent", IntentResponse=IntentResponse,
            IntentResponseType=SimpleNamespace(ACTION_DONE="action_done", QUERY_ANSWER="query_answer"),
            IntentResponseErrorCode=SimpleNamespace(FAILED_TO_HANDLE="failed"))
     module("homeassistant.helpers.device_registry", async_get=lambda hass: SimpleNamespace(async_get=lambda device_id: SimpleNamespace(area_id="kitchen")))
-    module("_test_voice_package", __path__=[str(ROOT)])
+    module("homeassistant.helpers.entity_registry", async_get=lambda hass: SimpleNamespace(),
+           async_entries_for_device=lambda registry, device_id: [])
+    module("homeassistant.components.media_player", MediaPlayerEntityFeature=SimpleNamespace(MEDIA_ANNOUNCE=1 << 20))
+    module("homeassistant.components.websocket_api", async_register_command=lambda hass, handler: None,
+           websocket_command=lambda schema: (lambda f: f), async_response=lambda f: f)
+    module("homeassistant.core", callback=lambda f: f, SupportsResponse=SimpleNamespace(OPTIONAL="optional"))
+    module("_test_voice_package", __path__=[str(ROOT)], DOMAIN='ha_jev')
     loaded = {}
-    for name in ("client", "conversation", "stt", "tts"):
-        spec = importlib.util.spec_from_file_location("_test_voice_package." + name, ROOT / (name + ".py"))
+    for name in ("client", "phrases", "session", "conversation", "stt", "tts", "config_flow", "integration"):
+        filename = '__init__.py' if name == 'integration' else name + '.py'
+        spec = importlib.util.spec_from_file_location("_test_voice_package." + name, ROOT / filename)
         item = importlib.util.module_from_spec(spec)
         monkeypatch.setitem(sys.modules, spec.name, item)
         spec.loader.exec_module(item)
@@ -65,7 +110,7 @@ async def test_conversation_identity_area_and_chime_metadata(modules):
     entity = modules["conversation"].JevConversation(entry)
     entity.hass = object()
     user = SimpleNamespace(text="turn it on", context=SimpleNamespace(user_id="user1"),
-                           conversation_id="shared", device_id=None, language="en")
+                           conversation_id="shared", device_id=None, language="en", agent_id="conversation.jev")
     result = await entity.async_process(user)
     assert remote.calls[0][1]["json"] == {"text":"turn it on", "user_id":"user1", "conversation_id":"shared", "speaker_area":None}
     assert result.continue_conversation
@@ -98,3 +143,141 @@ async def test_stt_audio_and_tts_failure_translation(modules):
     assert (await entity.async_process_audio_stream(None, oversized())).state == "ERROR"
     with pytest.raises(RuntimeError, match="unavailable"):
         await modules["tts"].JevTTS(entry).async_get_tts_audio("hello", "en", {})
+
+
+async def test_native_conversation_streams_before_result_and_adds_final_only_once(modules):
+    import asyncio
+    barrier = asyncio.Event()
+    sent = asyncio.Event()
+    class Remote:
+        calls = 0
+        async def converse_stream(self, payload):
+            self.calls += 1
+            assert payload['user_id'] == 'trusted-user'
+            yield {'type': 'text', 'text': 'First safe sentence. '}
+            sent.set()
+            await barrier.wait()
+            yield {'type': 'text', 'text': 'Last sentence.'}
+            yield {'type': 'result', 'result': {'reply': 'First safe sentence. Last sentence.',
+                'request_id': 'request', 'outcome': 'answered', 'response_mode': 'speech'}}
+    remote = Remote()
+    entity = modules['conversation'].JevConversation(SimpleNamespace(entry_id='test',
+        runtime_data={'core': remote, 'streaming_enabled': True}))
+    user = SimpleNamespace(text='question', context=SimpleNamespace(user_id='trusted-user'),
+        device_id=None, conversation_id='conversation', agent_id='conversation.jev', language='en')
+    task = asyncio.create_task(entity.async_process(user))
+    await sent.wait()
+    assert not task.done()
+    assert entity.test_log.deltas == [{'role': 'assistant'}, {'content': 'First safe sentence. '}]
+    barrier.set()
+    result = await task
+    assert entity.test_log.contents == ['First safe sentence. Last sentence.']
+    assert result.response.speech == 'First safe sentence. Last sentence.'
+    assert result.response.extra_data['ha_jev']['request_id'] == 'request'
+    assert remote.calls == 1
+
+
+async def test_native_conversation_partial_error_preserves_text_without_retry(modules):
+    class Remote:
+        calls = 0
+        async def converse_stream(self, payload):
+            self.calls += 1
+            yield {'type': 'text', 'text': 'Safe partial text.'}
+            raise modules['client'].ServiceError('failed')
+    remote = Remote()
+    entity = modules['conversation'].JevConversation(SimpleNamespace(entry_id='test',
+        runtime_data={'core': remote, 'streaming_enabled': True}))
+    user = SimpleNamespace(text='question', context=SimpleNamespace(user_id='user'),
+        device_id=None, conversation_id='conversation', agent_id='conversation.jev', language='en')
+    result = await entity.async_process(user)
+    assert result.response.speech == 'Safe partial text.'
+    assert result.response.extra_data['ha_jev']['partial'] is True
+    assert result.response.error[0] == 'failed'
+    assert remote.calls == 1
+
+
+async def test_native_tts_yields_one_header_and_pcm_before_final_text(modules):
+    import asyncio
+    import io
+    import wave
+    barrier = asyncio.Event()
+    closed = asyncio.Event()
+    class Remote:
+        async def speak_stream(self, source):
+            try:
+                async for phrase in source:
+                    assert len(phrase) <= 240
+                    yield b'\x00\x01' * 20
+            finally: closed.set()
+    async def source():
+        yield 'First safe sentence. '
+        await barrier.wait()
+        yield 'Last safe sentence.'
+    entity = modules['tts'].JevTTS(SimpleNamespace(entry_id='test',
+        runtime_data={'speech': Remote(), 'streaming_enabled': True}))
+    assert entity.async_supports_streaming_input() is True
+    response = await entity.async_stream_tts_audio(SimpleNamespace(message_gen=source(),
+        language='en', options={'preferred_format': 'mp3'}))
+    stream = response.data_gen
+    header = await anext(stream)
+    with wave.open(io.BytesIO(header)) as wav:
+        assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate(), wav.getnframes()) == (1, 2, 24000, 0)
+    assert await anext(stream) == b'\x00\x01' * 20
+    assert not barrier.is_set()
+    barrier.set()
+    remaining = [chunk async for chunk in stream]
+    assert remaining == [b'\x00\x01' * 20]
+    assert closed.is_set()
+
+
+def test_adapter_flags_default_off_and_reject_truthy_values(modules):
+    for flag in (None, False, 'true', 1):
+        entry = SimpleNamespace(entry_id='test', runtime_data={'core': object(), 'speech': object(), 'streaming_enabled': flag})
+        assert modules['conversation'].JevConversation(entry)._attr_supports_streaming is False
+        assert modules['tts'].JevTTS(entry).async_supports_streaming_input() is False
+
+
+async def test_options_flow_preserves_credentials_and_uses_existing_preference(modules):
+    flow = modules['config_flow'].JevConfigFlow.async_get_options_flow(None)
+    flow.config_entry = SimpleNamespace(data={'streaming_enabled': True, 'speech_key': 'private'},
+        options={'streaming_enabled': False})
+    form = await flow.async_step_init()
+    field = next(iter(form['data_schema']))
+    assert field == 'streaming_enabled' and field.default is False
+    result = await flow.async_step_init({'streaming_enabled': True})
+    assert result['data'] == {'streaming_enabled': True}
+    assert flow.config_entry.data['speech_key'] == 'private'
+
+
+@pytest.mark.parametrize('configured, option, expected', [(None, None, False), (True, False, False), (False, True, True)])
+async def test_setup_options_precedence_and_listener_reload(modules, monkeypatch, configured, option, expected):
+    integration = modules['integration']
+    class Remote:
+        supports_streaming = False
+        def __init__(self, models): self.models = models
+        async def request(self, path): return self.models
+    core = Remote({'stream_contract_version': 1})
+    speech = Remote({'data': [{'id':'stt'}, {'id':'tts'}], 'capabilities': {'speech_stream': {
+        'enabled': True, 'version': 1, 'path': '/v1/audio/speech/stream',
+        'format': 'pcm_s16le', 'rate': 24000, 'channels': 1}}})
+    remotes = iter([core, speech])
+    monkeypatch.setattr(integration, 'VoiceClient', lambda *args: next(remotes))
+    called = []
+    class Entries:
+        async def async_forward_entry_setups(self, entry, platforms): called.append('forward')
+        async def async_reload(self, entry_id): called.append(('reload', entry_id))
+    async def executor(function, *args): return function(*args)
+    hass = SimpleNamespace(async_add_executor_job=executor, config_entries=Entries(), data={})
+    def listener(callback):
+        called.append(callback)
+        return 'unsubscribe'
+    entry = SimpleNamespace(entry_id='entry', options={} if option is None else {'streaming_enabled': option},
+        data={'core_url':'https://core.example', 'speech_url':'https://speech.example',
+            'core_key':'x'*32, 'speech_key':'y'*32, 'streaming_enabled': configured},
+        add_update_listener=listener, async_on_unload=lambda callback: called.append(('unload', callback)))
+    assert await integration.async_setup_entry(hass, entry) is True
+    assert entry.runtime_data['streaming_enabled'] is expected
+    assert core.supports_streaming is expected and speech.supports_streaming is expected
+    assert ('unload', 'unsubscribe') in called
+    await integration.async_update_options(hass, entry)
+    assert ('reload', 'entry') in called

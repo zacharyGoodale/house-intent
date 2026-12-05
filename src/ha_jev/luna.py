@@ -10,10 +10,11 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from ha_jev.config import LunaSettings
+from ha_jev.streaming import TextSink, ResponseStream, StreamError
 
 INSTRUCTIONS = (
     "You are the voice of a home assistant. {persona}Answer in at most two short sentences of plain text suitable "
-    "for text-to-speech: no lists, markdown or emoji. You cannot control devices or read sensors yourself, and never "
+    "for text-to-speech: no lists, markdown or emoji. Use spoken measurement units, natural clock times, and month names in dates. You cannot control devices or read sensors yourself, and never "
     "say that you did. Only if the user asks for something the home can do, say briefly what to ask for instead; "
     "otherwise don't bring up the home's devices or modes. "
     "You don't have live information such as news, prices or weather away from home; say so briefly instead of "
@@ -37,7 +38,9 @@ class LunaReply:
 
 
 class LunaError(Exception):
-    pass
+    def __init__(self, message: str, *, retry_safe: bool = True):
+        super().__init__(message)
+        self.retry_safe = retry_safe
 
 
 @dataclass(frozen=True)
@@ -51,7 +54,7 @@ class LunaProfile:
 class LunaClient(Protocol):
     async def answer(self, utterance: str, *, now: datetime, speaker_area: str | None,
                      previous_response_id: str | None, home: str | None = None,
-                     profile: LunaProfile | None = None) -> LunaReply: ...
+                     profile: LunaProfile | None = None, on_text: TextSink | None = None) -> LunaReply: ...
 
 
 def _sentence(text: str | None) -> str:
@@ -74,7 +77,9 @@ def build_instructions(now: datetime, speaker_area: str | None, settings: LunaSe
 class NullLuna:
     async def answer(self, utterance: str, *, now: datetime, speaker_area: str | None,
                      previous_response_id: str | None, home: str | None = None,
-                     profile: LunaProfile | None = None) -> LunaReply:
+                     profile: LunaProfile | None = None, on_text: TextSink | None = None) -> LunaReply:
+        if on_text:
+            await on_text(DISABLED_TEXT)
         return LunaReply(text=DISABLED_TEXT, response_id=None, input_tokens=0, output_tokens=0, latency_ms=0.0,
                          model="disabled")
 
@@ -102,7 +107,7 @@ class OpenAILuna:
 
     async def answer(self, utterance: str, *, now: datetime, speaker_area: str | None,
                      previous_response_id: str | None, home: str | None = None,
-                     profile: LunaProfile | None = None) -> LunaReply:
+                     profile: LunaProfile | None = None, on_text: TextSink | None = None) -> LunaReply:
         kwargs: dict[str, Any] = {
             "model": self._settings.model,
             "instructions": build_instructions(now, speaker_area, self._settings, home, profile),
@@ -116,7 +121,26 @@ class OpenAILuna:
         try:
             # One deadline for the whole call, SDK retries included (§13.1/13.2; review S-4).
             async with asyncio.timeout(self._settings.timeout_s):
-                resp = await self.create(**kwargs)
+                if on_text is None:
+                    resp = await self.create(**kwargs)
+                else:
+                    # Never replay an accepted stream, including tool-side effects.
+                    client = self._get_client().with_options(max_retries=0)
+                    stream = await client.responses.create(**kwargs, stream=True)
+                    decoder = ResponseStream(on_text)
+                    async with stream:
+                        async for event in stream:
+                            await decoder.feed(event.model_dump())
+                    if decoder.completed is None:
+                        raise StreamError("Stream ended without completion")
+                    from types import SimpleNamespace
+                    data = decoder.completed
+                    usage_data = data.get("usage") or {}
+                    details_data = usage_data.get("input_tokens_details") or {}
+                    usage_data["input_tokens_details"] = SimpleNamespace(**details_data)
+                    from ha_jev.streaming import terminal_text
+                    resp = SimpleNamespace(**{**data, "usage": SimpleNamespace(**usage_data),
+                                               "output_text": terminal_text(data)})
         except LunaError:
             raise
         except TimeoutError as e:
@@ -129,7 +153,9 @@ class OpenAILuna:
         details = getattr(usage, "input_tokens_details", None)
         if details is not None:
             cached = int(getattr(details, "cached_tokens", 0) or 0)
-        text = (getattr(resp, "output_text", "") or "").strip()
+        text = (getattr(resp, "output_text", "") or "")
+        if on_text is None:
+            text = text.strip()
         if not text:
             raise LunaError("luna returned no text")
         return LunaReply(text=text, response_id=getattr(resp, "id", None),
@@ -163,7 +189,9 @@ class LunaJudge:
         usage = getattr(resp, "usage", None)
         u = {"input_tokens": int(getattr(usage, "input_tokens", 0) or 0),
              "output_tokens": int(getattr(usage, "output_tokens", 0) or 0)}
-        text = (getattr(resp, "output_text", "") or "").strip()
+        text = (getattr(resp, "output_text", "") or "")
+        if on_text is None:
+            text = text.strip()
         try:
             start, end = text.index("{"), text.rindex("}") + 1
             verdict = json.loads(text[start:end])

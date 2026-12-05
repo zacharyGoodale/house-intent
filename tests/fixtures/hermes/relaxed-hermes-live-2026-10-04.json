@@ -1,0 +1,1262 @@
+{
+  "tool_disabling_enforced": false,
+  "runs": [
+    {
+      "case": "short",
+      "run": 1,
+      "prompt": "Explain why ice floats in one short sentence.",
+      "http_status": 200,
+      "content_type": "text/event-stream",
+      "events": [
+        {
+          "type": "response.created",
+          "sequence_number": 0,
+          "elapsed_ms": 39.839,
+          "response": {
+            "status": "in_progress",
+            "id": "item_1",
+            "output": []
+          }
+        },
+        {
+          "type": "response.output_item.added",
+          "sequence_number": 1,
+          "output_index": 0,
+          "elapsed_ms": 1849.594,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "id": "item_2",
+            "content": []
+          }
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 2,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1850.098,
+          "item_id": "item_2",
+          "delta": "Ice floats because it"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 3,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1978.783,
+          "item_id": "item_2",
+          "delta": " is less"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 4,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2069.21,
+          "item_id": "item_2",
+          "delta": " dense than liquid"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 5,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2151.011,
+          "item_id": "item_2",
+          "delta": " water."
+        },
+        {
+          "type": "response.output_text.done",
+          "sequence_number": 6,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2364.34,
+          "item_id": "item_2",
+          "text": "Ice floats because it is less dense than liquid water."
+        },
+        {
+          "type": "response.output_item.done",
+          "sequence_number": 7,
+          "output_index": 0,
+          "elapsed_ms": 2364.78,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "id": "item_2",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Ice floats because it is less dense than liquid water."
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "sequence_number": 8,
+          "elapsed_ms": 2365.526,
+          "response": {
+            "status": "completed",
+            "id": "item_1",
+            "output": [
+              {
+                "type": "message",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Ice floats because it is less dense than liquid water."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "strict": {
+        "emitted": "",
+        "completed": false,
+        "error": {
+          "type": "StreamError",
+          "message": "Terminal classification changed"
+        }
+      },
+      "relaxed_oracle": {
+        "transcript": "Ice floats because it is less dense than liquid water.",
+        "completed": true,
+        "error": null,
+        "first_eligible_text_ms": 1850.098,
+        "first_complete_sentence_ms": 2151.011,
+        "completion_ms": 2365.526,
+        "terminal_mapping": [
+          {
+            "terminal_index": 0,
+            "stream_index": 0,
+            "id_omitted": true
+          }
+        ],
+        "raw_by_position": {
+          "0:0": "Ice floats because it is less dense than liquid water."
+        }
+      }
+    },
+    {
+      "case": "short",
+      "run": 2,
+      "prompt": "Explain why ice floats in one short sentence.",
+      "http_status": 200,
+      "content_type": "text/event-stream",
+      "events": [
+        {
+          "type": "response.created",
+          "sequence_number": 0,
+          "elapsed_ms": 9.483,
+          "response": {
+            "status": "in_progress",
+            "id": "item_1",
+            "output": []
+          }
+        },
+        {
+          "type": "response.output_item.added",
+          "sequence_number": 1,
+          "output_index": 0,
+          "elapsed_ms": 2085.821,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "id": "item_2",
+            "content": []
+          }
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 2,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2086.291,
+          "item_id": "item_2",
+          "delta": "Ice floats"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 3,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2179.327,
+          "item_id": "item_2",
+          "delta": " because"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 4,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2278.474,
+          "item_id": "item_2",
+          "delta": " it\u2019s less dense than"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 5,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2380.948,
+          "item_id": "item_2",
+          "delta": " liquid water, as its"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 6,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2498.776,
+          "item_id": "item_2",
+          "delta": " molecules"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 7,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2593.343,
+          "item_id": "item_2",
+          "delta": " form an"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 8,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2700.746,
+          "item_id": "item_2",
+          "delta": " open crystal structure when frozen"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 9,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2771.612,
+          "item_id": "item_2",
+          "delta": "."
+        },
+        {
+          "type": "response.output_text.done",
+          "sequence_number": 10,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 3026.927,
+          "item_id": "item_2",
+          "text": "Ice floats because it\u2019s less dense than liquid water, as its molecules form an open crystal structure when frozen."
+        },
+        {
+          "type": "response.output_item.done",
+          "sequence_number": 11,
+          "output_index": 0,
+          "elapsed_ms": 3027.303,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "id": "item_2",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Ice floats because it\u2019s less dense than liquid water, as its molecules form an open crystal structure when frozen."
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "sequence_number": 12,
+          "elapsed_ms": 3027.97,
+          "response": {
+            "status": "completed",
+            "id": "item_1",
+            "output": [
+              {
+                "type": "message",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Ice floats because it\u2019s less dense than liquid water, as its molecules form an open crystal structure when frozen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "strict": {
+        "emitted": "",
+        "completed": false,
+        "error": {
+          "type": "StreamError",
+          "message": "Terminal classification changed"
+        }
+      },
+      "relaxed_oracle": {
+        "transcript": "Ice floats because it\u2019s less dense than liquid water, as its molecules form an open crystal structure when frozen.",
+        "completed": true,
+        "error": null,
+        "first_eligible_text_ms": 2086.291,
+        "first_complete_sentence_ms": 2771.612,
+        "completion_ms": 3027.97,
+        "terminal_mapping": [
+          {
+            "terminal_index": 0,
+            "stream_index": 0,
+            "id_omitted": true
+          }
+        ],
+        "raw_by_position": {
+          "0:0": "Ice floats because it\u2019s less dense than liquid water, as its molecules form an open crystal structure when frozen."
+        }
+      }
+    },
+    {
+      "case": "short",
+      "run": 3,
+      "prompt": "Explain why ice floats in one short sentence.",
+      "http_status": 200,
+      "content_type": "text/event-stream",
+      "events": [
+        {
+          "type": "response.created",
+          "sequence_number": 0,
+          "elapsed_ms": 9.323,
+          "response": {
+            "status": "in_progress",
+            "id": "item_1",
+            "output": []
+          }
+        },
+        {
+          "type": "response.output_item.added",
+          "sequence_number": 1,
+          "output_index": 0,
+          "elapsed_ms": 1413.227,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "id": "item_2",
+            "content": []
+          }
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 2,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1413.682,
+          "item_id": "item_2",
+          "delta": "Ice floats"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 3,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1524.478,
+          "item_id": "item_2",
+          "delta": " because"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 4,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1643.891,
+          "item_id": "item_2",
+          "delta": " it"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 5,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1759.834,
+          "item_id": "item_2",
+          "delta": " is less dense than"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 6,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1935.494,
+          "item_id": "item_2",
+          "delta": " liquid water"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 7,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1994.475,
+          "item_id": "item_2",
+          "delta": "."
+        },
+        {
+          "type": "response.output_text.done",
+          "sequence_number": 8,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2223.937,
+          "item_id": "item_2",
+          "text": "Ice floats because it is less dense than liquid water."
+        },
+        {
+          "type": "response.output_item.done",
+          "sequence_number": 9,
+          "output_index": 0,
+          "elapsed_ms": 2224.36,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "id": "item_2",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Ice floats because it is less dense than liquid water."
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "sequence_number": 10,
+          "elapsed_ms": 2225.079,
+          "response": {
+            "status": "completed",
+            "id": "item_1",
+            "output": [
+              {
+                "type": "message",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Ice floats because it is less dense than liquid water."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "strict": {
+        "emitted": "",
+        "completed": false,
+        "error": {
+          "type": "StreamError",
+          "message": "Terminal classification changed"
+        }
+      },
+      "relaxed_oracle": {
+        "transcript": "Ice floats because it is less dense than liquid water.",
+        "completed": true,
+        "error": null,
+        "first_eligible_text_ms": 1413.682,
+        "first_complete_sentence_ms": 1994.475,
+        "completion_ms": 2225.079,
+        "terminal_mapping": [
+          {
+            "terminal_index": 0,
+            "stream_index": 0,
+            "id_omitted": true
+          }
+        ],
+        "raw_by_position": {
+          "0:0": "Ice floats because it is less dense than liquid water."
+        }
+      }
+    },
+    {
+      "case": "five_sentences",
+      "run": 1,
+      "prompt": "Explain how rain forms in five short sentences.",
+      "http_status": 200,
+      "content_type": "text/event-stream",
+      "events": [
+        {
+          "type": "response.created",
+          "sequence_number": 0,
+          "elapsed_ms": 9.261,
+          "response": {
+            "status": "in_progress",
+            "id": "item_1",
+            "output": []
+          }
+        },
+        {
+          "type": "response.output_item.added",
+          "sequence_number": 1,
+          "output_index": 0,
+          "elapsed_ms": 1337.56,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "id": "item_2",
+            "content": []
+          }
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 2,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1337.991,
+          "item_id": "item_2",
+          "delta": "The sun warms"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 3,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1486.208,
+          "item_id": "item_2",
+          "delta": " water in"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 4,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1545.109,
+          "item_id": "item_2",
+          "delta": " oceans, lakes, and soil."
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 5,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1636.65,
+          "item_id": "item_2",
+          "delta": " The"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 6,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1694.941,
+          "item_id": "item_2",
+          "delta": " water evaporates and"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 7,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1782.467,
+          "item_id": "item_2",
+          "delta": " rises as vapor"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 8,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1859.48,
+          "item_id": "item_2",
+          "delta": ". Higher in the cooler air, the"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 9,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1959.43,
+          "item_id": "item_2",
+          "delta": " vapor condenses"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 10,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2023.72,
+          "item_id": "item_2",
+          "delta": " into"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 11,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2131.539,
+          "item_id": "item_2",
+          "delta": " tiny"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 12,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2206.038,
+          "item_id": "item_2",
+          "delta": " droplets"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 13,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2267.3,
+          "item_id": "item_2",
+          "delta": " around particles"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 14,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2335.253,
+          "item_id": "item_2",
+          "delta": ". The droplets"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 15,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2430.177,
+          "item_id": "item_2",
+          "delta": " gather into"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 16,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2488.452,
+          "item_id": "item_2",
+          "delta": " clouds"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 17,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2566.459,
+          "item_id": "item_2",
+          "delta": " and"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 18,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2648.37,
+          "item_id": "item_2",
+          "delta": " combine into larger"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 19,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2722.907,
+          "item_id": "item_2",
+          "delta": " drops. When the"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 20,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2816.969,
+          "item_id": "item_2",
+          "delta": " drops"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 21,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2884.185,
+          "item_id": "item_2",
+          "delta": " become"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 22,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2953.03,
+          "item_id": "item_2",
+          "delta": " heavy enough, they"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 23,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 3031.981,
+          "item_id": "item_2",
+          "delta": " fall as rain."
+        },
+        {
+          "type": "response.output_text.done",
+          "sequence_number": 24,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 3381.827,
+          "item_id": "item_2",
+          "text": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher in the cooler air, the vapor condenses into tiny droplets around particles. The droplets gather into clouds and combine into larger drops. When the drops become heavy enough, they fall as rain."
+        },
+        {
+          "type": "response.output_item.done",
+          "sequence_number": 25,
+          "output_index": 0,
+          "elapsed_ms": 3382.318,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "id": "item_2",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher in the cooler air, the vapor condenses into tiny droplets around particles. The droplets gather into clouds and combine into larger drops. When the drops become heavy enough, they fall as rain."
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "sequence_number": 26,
+          "elapsed_ms": 3383.246,
+          "response": {
+            "status": "completed",
+            "id": "item_1",
+            "output": [
+              {
+                "type": "message",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher in the cooler air, the vapor condenses into tiny droplets around particles. The droplets gather into clouds and combine into larger drops. When the drops become heavy enough, they fall as rain."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "strict": {
+        "emitted": "",
+        "completed": false,
+        "error": {
+          "type": "StreamError",
+          "message": "Terminal classification changed"
+        }
+      },
+      "relaxed_oracle": {
+        "transcript": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher in the cooler air, the vapor condenses into tiny droplets around particles. The droplets gather into clouds and combine into larger drops. When the drops become heavy enough, they fall as rain.",
+        "completed": true,
+        "error": null,
+        "first_eligible_text_ms": 1337.991,
+        "first_complete_sentence_ms": 1545.109,
+        "completion_ms": 3383.246,
+        "terminal_mapping": [
+          {
+            "terminal_index": 0,
+            "stream_index": 0,
+            "id_omitted": true
+          }
+        ],
+        "raw_by_position": {
+          "0:0": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher in the cooler air, the vapor condenses into tiny droplets around particles. The droplets gather into clouds and combine into larger drops. When the drops become heavy enough, they fall as rain."
+        }
+      }
+    },
+    {
+      "case": "five_sentences",
+      "run": 2,
+      "prompt": "Explain how rain forms in five short sentences.",
+      "http_status": 200,
+      "content_type": "text/event-stream",
+      "events": [
+        {
+          "type": "response.created",
+          "sequence_number": 0,
+          "elapsed_ms": 9.967,
+          "response": {
+            "status": "in_progress",
+            "id": "item_1",
+            "output": []
+          }
+        },
+        {
+          "type": "response.output_item.added",
+          "sequence_number": 1,
+          "output_index": 0,
+          "elapsed_ms": 1555.177,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "id": "item_2",
+            "content": []
+          }
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 2,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1555.553,
+          "item_id": "item_2",
+          "delta": "The sun"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 3,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1623.978,
+          "item_id": "item_2",
+          "delta": " warms"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 4,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1750.298,
+          "item_id": "item_2",
+          "delta": " water in oceans, lakes, and"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 5,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1913.426,
+          "item_id": "item_2",
+          "delta": " soil. The"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 6,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2005.23,
+          "item_id": "item_2",
+          "delta": " water evaporates and"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 7,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2078.354,
+          "item_id": "item_2",
+          "delta": " rises"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 8,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2171.184,
+          "item_id": "item_2",
+          "delta": " as vapor"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 9,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2233.619,
+          "item_id": "item_2",
+          "delta": ". Higher up"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 10,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2316.686,
+          "item_id": "item_2",
+          "delta": ", it cools"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 11,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2412.555,
+          "item_id": "item_2",
+          "delta": " and condenses into tiny"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 12,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2547.523,
+          "item_id": "item_2",
+          "delta": " droplets in clouds"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 13,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2652.723,
+          "item_id": "item_2",
+          "delta": ". The"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 14,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2725.289,
+          "item_id": "item_2",
+          "delta": " droplets collide and"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 15,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2798.961,
+          "item_id": "item_2",
+          "delta": " grow larger. When"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 16,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2858.628,
+          "item_id": "item_2",
+          "delta": " they"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 17,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2964.999,
+          "item_id": "item_2",
+          "delta": " become heavy enough, they"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 18,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 3048.269,
+          "item_id": "item_2",
+          "delta": " fall as"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 19,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 3113.425,
+          "item_id": "item_2",
+          "delta": " rain."
+        },
+        {
+          "type": "response.output_text.done",
+          "sequence_number": 20,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 3249.28,
+          "item_id": "item_2",
+          "text": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher up, it cools and condenses into tiny droplets in clouds. The droplets collide and grow larger. When they become heavy enough, they fall as rain."
+        },
+        {
+          "type": "response.output_item.done",
+          "sequence_number": 21,
+          "output_index": 0,
+          "elapsed_ms": 3249.737,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "id": "item_2",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher up, it cools and condenses into tiny droplets in clouds. The droplets collide and grow larger. When they become heavy enough, they fall as rain."
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "sequence_number": 22,
+          "elapsed_ms": 3250.529,
+          "response": {
+            "status": "completed",
+            "id": "item_1",
+            "output": [
+              {
+                "type": "message",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher up, it cools and condenses into tiny droplets in clouds. The droplets collide and grow larger. When they become heavy enough, they fall as rain."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "strict": {
+        "emitted": "",
+        "completed": false,
+        "error": {
+          "type": "StreamError",
+          "message": "Terminal classification changed"
+        }
+      },
+      "relaxed_oracle": {
+        "transcript": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher up, it cools and condenses into tiny droplets in clouds. The droplets collide and grow larger. When they become heavy enough, they fall as rain.",
+        "completed": true,
+        "error": null,
+        "first_eligible_text_ms": 1555.553,
+        "first_complete_sentence_ms": 1913.426,
+        "completion_ms": 3250.529,
+        "terminal_mapping": [
+          {
+            "terminal_index": 0,
+            "stream_index": 0,
+            "id_omitted": true
+          }
+        ],
+        "raw_by_position": {
+          "0:0": "The sun warms water in oceans, lakes, and soil. The water evaporates and rises as vapor. Higher up, it cools and condenses into tiny droplets in clouds. The droplets collide and grow larger. When they become heavy enough, they fall as rain."
+        }
+      }
+    },
+    {
+      "case": "five_sentences",
+      "run": 3,
+      "prompt": "Explain how rain forms in five short sentences.",
+      "http_status": 200,
+      "content_type": "text/event-stream",
+      "events": [
+        {
+          "type": "response.created",
+          "sequence_number": 0,
+          "elapsed_ms": 9.987,
+          "response": {
+            "status": "in_progress",
+            "id": "item_1",
+            "output": []
+          }
+        },
+        {
+          "type": "response.output_item.added",
+          "sequence_number": 1,
+          "output_index": 0,
+          "elapsed_ms": 1287.829,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "in_progress",
+            "id": "item_2",
+            "content": []
+          }
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 2,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1288.26,
+          "item_id": "item_2",
+          "delta": "Sun warms water,"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 3,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1356.147,
+          "item_id": "item_2",
+          "delta": " causing it to"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 4,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1411.094,
+          "item_id": "item_2",
+          "delta": " evaporate into the"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 5,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1474.724,
+          "item_id": "item_2",
+          "delta": " air. The"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 6,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1529.502,
+          "item_id": "item_2",
+          "delta": " water vapor rises"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 7,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1602.593,
+          "item_id": "item_2",
+          "delta": " and cools"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 8,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1663.199,
+          "item_id": "item_2",
+          "delta": ". It condenses"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 9,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1751.413,
+          "item_id": "item_2",
+          "delta": " into tiny droplets around particles"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 10,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1815.465,
+          "item_id": "item_2",
+          "delta": " in"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 11,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 1933.84,
+          "item_id": "item_2",
+          "delta": " clouds"
+        },
+        {
+          "type": "response.output_text.delta",
+          "sequence_number": 12,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2167.531,
+          "item_id": "item_2",
+          "delta": ". The droplets bump together and grow larger. When they become heavy enough, they fall as rain."
+        },
+        {
+          "type": "response.output_text.done",
+          "sequence_number": 13,
+          "output_index": 0,
+          "content_index": 0,
+          "elapsed_ms": 2636.042,
+          "item_id": "item_2",
+          "text": "Sun warms water, causing it to evaporate into the air. The water vapor rises and cools. It condenses into tiny droplets around particles in clouds. The droplets bump together and grow larger. When they become heavy enough, they fall as rain."
+        },
+        {
+          "type": "response.output_item.done",
+          "sequence_number": 14,
+          "output_index": 0,
+          "elapsed_ms": 2636.461,
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "id": "item_2",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Sun warms water, causing it to evaporate into the air. The water vapor rises and cools. It condenses into tiny droplets around particles in clouds. The droplets bump together and grow larger. When they become heavy enough, they fall as rain."
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "sequence_number": 15,
+          "elapsed_ms": 2637.265,
+          "response": {
+            "status": "completed",
+            "id": "item_1",
+            "output": [
+              {
+                "type": "message",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "Sun warms water, causing it to evaporate into the air. The water vapor rises and cools. It condenses into tiny droplets around particles in clouds. The droplets bump together and grow larger. When they become heavy enough, they fall as rain."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "strict": {
+        "emitted": "",
+        "completed": false,
+        "error": {
+          "type": "StreamError",
+          "message": "Terminal classification changed"
+        }
+      },
+      "relaxed_oracle": {
+        "transcript": "Sun warms water, causing it to evaporate into the air. The water vapor rises and cools. It condenses into tiny droplets around particles in clouds. The droplets bump together and grow larger. When they become heavy enough, they fall as rain.",
+        "completed": true,
+        "error": null,
+        "first_eligible_text_ms": 1288.26,
+        "first_complete_sentence_ms": 1474.724,
+        "completion_ms": 2637.265,
+        "terminal_mapping": [
+          {
+            "terminal_index": 0,
+            "stream_index": 0,
+            "id_omitted": true
+          }
+        ],
+        "raw_by_position": {
+          "0:0": "Sun warms water, causing it to evaporate into the air. The water vapor rises and cools. It condenses into tiny droplets around particles in clouds. The droplets bump together and grow larger. When they become heavy enough, they fall as rain."
+        }
+      }
+    }
+  ]
+}

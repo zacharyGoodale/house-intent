@@ -112,3 +112,23 @@ def test_people_file_is_optional_and_validated(tmp_path):
     (tmp_path / "people.toml").write_text('[people.x]\nname = "X"\ntemperature_unit = "K"\n')
     with pytest.raises(ConfigError):
         load_settings(config_dir=tmp_path)
+
+
+def test_hermes_relaxed_streaming_is_opt_in():
+    assert load_settings().hermes.relaxed_streaming is False
+    assert load_settings(overrides={"hermes.relaxed_streaming": True}).hermes.relaxed_streaming is True
+
+
+@pytest.mark.parametrize("value", ["false", "true", 0, 1, None, []])
+def test_hermes_relaxed_streaming_rejects_non_boolean_override(value):
+    with pytest.raises(ConfigError, match="hermes.relaxed_streaming must be a boolean"):
+        load_settings(overrides={"hermes.relaxed_streaming": value})
+
+
+def test_hermes_relaxed_streaming_rejects_non_boolean_toml(tmp_path):
+    for name in ("scope.toml", "safety.toml", "ha_jev.toml"):
+        shutil.copy(ROOT / "demo" / "config" / name, tmp_path / name)
+    path = tmp_path / "ha_jev.toml"
+    path.write_text(path.read_text().replace("relaxed_streaming = false", 'relaxed_streaming = "false"'))
+    with pytest.raises(ConfigError, match="hermes.relaxed_streaming must be a boolean"):
+        load_settings(config_dir=tmp_path)

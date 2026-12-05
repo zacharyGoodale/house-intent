@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from ha_jev.streaming import ResponseStream, StreamError, TextSink, sse_events, bounded_lines
 from ha_jev.config import REPO_ROOT, HermesSettings, LunaSettings, Settings
 from ha_jev.luna import LunaClient, LunaError, LunaProfile, LunaReply, NullLuna, OpenAILuna, _sentence
 
@@ -63,7 +64,7 @@ class HermesClient:
 
     async def answer(self, utterance: str, *, now: datetime, speaker_area: str | None,
                      previous_response_id: str | None, home: str | None = None,
-                     profile: LunaProfile | None = None) -> LunaReply:
+                     profile: LunaProfile | None = None, on_text: TextSink | None = None) -> LunaReply:
         base = (os.environ.get("HERMES_BASE_URL") or self.settings.base_url).rstrip("/")
         if not base:
             raise LunaError("Hermes base_url is not configured")
@@ -75,28 +76,58 @@ class HermesClient:
             payload["previous_response_id"] = previous_response_id
         start = time.perf_counter()
         key = self._key()
+        accepted = False
         try:
             async with asyncio.timeout(self.settings.timeout_s):
                 async with httpx.AsyncClient(timeout=self.settings.timeout_s, transport=self.transport) as client:
-                    response = await client.post(base + "/responses", json=payload,
-                                                 headers={"Authorization": "Bearer " + key})
-                    response.raise_for_status()
-                    data = response.json()
+                    if on_text is not None:
+                        payload["stream"] = True
+                        if self.settings.relaxed_streaming:
+                            from ha_jev.hermes_streaming import HermesResponseStream
+                            decoder = HermesResponseStream(on_text)
+                        else:
+                            decoder = ResponseStream(on_text)
+                        async with client.stream("POST", base + "/responses", json=payload,
+                                                 headers={"Authorization": "Bearer " + key}) as response:
+                            response.raise_for_status()
+                            accepted = True
+                            if response.headers.get("content-type", "").split(";", 1)[0] != "text/event-stream":
+                                raise StreamError("Expected SSE")
+                            async for event in sse_events(bounded_lines(response.aiter_bytes()),
+                                                          include_event_name=self.settings.relaxed_streaming):
+                                await decoder.feed(event)
+                            if decoder.completed is None:
+                                raise StreamError("Stream ended without completion")
+                            data = decoder.completed
+                    else:
+                        response = await client.post(base + "/responses", json=payload,
+                                                     headers={"Authorization": "Bearer " + key})
+                        response.raise_for_status()
+                        accepted = True
+                        data = response.json()
         except httpx.HTTPStatusError as exc:
-            raise LunaError(f"Hermes returned HTTP {exc.response.status_code}") from exc
+            raise LunaError(f"Hermes returned HTTP {exc.response.status_code}", retry_safe=not accepted and exc.response.status_code in (401, 403, 404, 429)) from exc
         except Exception as exc:
             # Never include response bodies, URLs or request headers in an error/log.
-            raise LunaError(f"Hermes failed: {type(exc).__name__}") from exc
+            raise LunaError(f"Hermes failed: {type(exc).__name__}", retry_safe=False) from exc
         try:
             if data.get("status") not in (None, "completed"):
                 raise ValueError("incomplete response")
-            text = "".join(
-                part["text"] for item in data.get("output", [])
-                if item.get("type") == "message" and item.get("role") == "assistant"
-                and item.get("phase") != "commentary"
-                for part in item.get("content", []) if part.get("type") == "output_text"
-            ).strip()
-            if not text:
+            if on_text is not None and self.settings.relaxed_streaming:
+                # Speech already includes cleaned commentary in delivery order. Preserve it
+                # exactly so the server and HA client can validate their streamed transcript.
+                text = decoder.emitted
+            elif on_text is not None:
+                from ha_jev.streaming import terminal_text
+                text = terminal_text(data)
+            else:
+                text = "".join(
+                    part["text"] for item in data.get("output", [])
+                    if item.get("type") == "message" and item.get("role") == "assistant"
+                    and item.get("phase") != "commentary"
+                    for part in item.get("content", []) if part.get("type") == "output_text"
+                ).strip()
+            if not text.strip():
                 raise ValueError("empty answer")
             usage = data.get("usage") or {}
             tokens_in = int(usage.get("input_tokens", 0))
@@ -111,7 +142,7 @@ class HermesClient:
                              "hermes/" + (runtime.get("model") or data.get("model") or self.settings.model),
                              cached_tokens=cached, cost_usd=cost)
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
-            raise LunaError("Hermes returned an invalid or empty answer") from exc
+            raise LunaError("Hermes returned an invalid or empty answer", retry_safe=not accepted) from exc
 
 
 class HermesWithLuna:
@@ -123,16 +154,22 @@ class HermesWithLuna:
         self.luna = luna
         self._chains: dict[str, dict[str, str]] = {}
 
-    async def answer(self, utterance: str, *, previous_response_id: str | None, **context: Any) -> LunaReply:
+    async def answer(self, utterance: str, *, previous_response_id: str | None, on_agent: TextSink | None = None, **context: Any) -> LunaReply:
         chain = dict(self._chains.get(previous_response_id or "", {}))
         start = time.perf_counter()
         fallback_error = None
         try:
+            if on_agent:
+                await on_agent("hermes")
             reply = await self.hermes.answer(utterance, previous_response_id=chain.get("hermes"), **context)
             provider = "hermes"
         except LunaError as hermes_error:
+            if not hermes_error.retry_safe:
+                raise
             fallback_error = str(hermes_error)
             try:
+                if on_agent:
+                    await on_agent("luna")
                 reply = await self.luna.answer(utterance, previous_response_id=chain.get("luna"), **context)
                 provider = "luna"
             except LunaError as exc:

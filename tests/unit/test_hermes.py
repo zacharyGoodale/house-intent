@@ -1,4 +1,6 @@
 from datetime import datetime
+import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -14,7 +16,8 @@ CONTEXT = dict(now=NOW, speaker_area="Den", home="Can control lights.",
                profile=LunaProfile(memory="Household fact. ", speaker="Personal fact. "))
 
 
-async def test_hermes_sends_context_auth_and_chain_and_only_returns_final(monkeypatch):
+@pytest.mark.parametrize("relaxed", [False, True])
+async def test_hermes_sends_context_auth_and_chain_and_only_returns_final(monkeypatch, relaxed):
     monkeypatch.setenv("HERMES_API_KEY", "test-private-key")
     requests = []
 
@@ -32,7 +35,7 @@ async def test_hermes_sends_context_auth_and_chain_and_only_returns_final(monkey
             "runtime": {"model": "actual-model"}})
 
     client = HermesClient(HermesSettings(base_url="https://example.test/v1", input_per_m=1,
-                                       cached_per_m=0.1, output_per_m=2), LunaSettings(),
+                                       cached_per_m=0.1, output_per_m=2, relaxed_streaming=relaxed), LunaSettings(),
                           transport=httpx.MockTransport(respond))
     reply = await client.answer("Question", previous_response_id="previous", **CONTEXT)
     assert reply.text == "Final answer."
@@ -121,3 +124,144 @@ async def test_slow_tool_turn_finishes_with_extended_request_budget(monkeypatch)
     client.settings = replace(client.settings, timeout_s=0.1)
     reply = await client.answer("Slow tool task", previous_response_id=None, **CONTEXT)
     assert reply.text == "Finished."
+
+
+def _stream_fixture(name):
+    path = Path(__file__).resolve().parents[2] / "tests/fixtures/hermes/relaxed-hermes-fixtures.json"
+    case = next(case for case in json.loads(path.read_text())["cases"] if case["name"] == name)
+    return case["events"], case["expected"]["transcript"]
+
+
+class _CapturedEvents(httpx.AsyncByteStream):
+    def __init__(self, events, before_completion):
+        self.events = events
+        self.before_completion = before_completion
+
+    async def __aiter__(self):
+        for event in self.events:
+            if event["type"] == "response.completed":
+                self.before_completion()
+            yield ("data: " + json.dumps(event) + "\n\n").encode()
+
+
+@pytest.mark.parametrize("case", ["missing_phase", "commentary_tool_answer", "split_think", "unclosed_think"])
+async def test_relaxed_hermes_stream_returns_exact_spoken_transcript_and_metadata(monkeypatch, case):
+    monkeypatch.setenv("HERMES_API_KEY", "test-private-key")
+    events, expected = _stream_fixture(case)
+    response = events[-1]["response"]
+    response.update(id="original_response", model="actual-model",
+                    usage={"input_tokens": 100, "output_tokens": 10, "cache_read_tokens": 40})
+    emitted = []
+    observed = []
+    requests = []
+
+    async def sink(text):
+        emitted.append(text)
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                              stream=_CapturedEvents(events, lambda: observed.append("".join(emitted))))
+
+    client = HermesClient(HermesSettings(base_url="https://example.test/v1", relaxed_streaming=True,
+                                       input_per_m=1, cached_per_m=0.1, output_per_m=2), LunaSettings(),
+                          transport=httpx.MockTransport(respond))
+    reply = await client.answer("Synthetic question", previous_response_id="previous", on_text=sink, **CONTEXT)
+    assert observed == [expected]  # already delivered before upstream completes
+    assert reply.text == "".join(emitted) == expected
+    assert reply.response_id == "original_response"
+    assert reply.model == "hermes/actual-model"
+    assert (reply.input_tokens, reply.output_tokens, reply.cached_tokens) == (100, 10, 40)
+    assert reply.cost_usd == pytest.approx(0.000084)
+    assert requests[0]["stream"] is True
+    assert requests[0]["previous_response_id"] == "previous"
+
+
+async def test_default_hermes_stream_keeps_strict_phase_gate(monkeypatch):
+    monkeypatch.setenv("HERMES_API_KEY", "test-private-key")
+    events, expected = _stream_fixture("missing_phase")
+    emitted, observed = [], []
+
+    async def sink(text):
+        emitted.append(text)
+
+    client = HermesClient(HermesSettings(base_url="https://example.test/v1"), LunaSettings(),
+                          transport=httpx.MockTransport(lambda _: httpx.Response(
+                              200, headers={"content-type": "text/event-stream"},
+                              stream=_CapturedEvents(events, lambda: observed.append("".join(emitted))))))
+    reply = await client.answer("Synthetic question", previous_response_id=None, on_text=sink, **CONTEXT)
+    assert observed == [""]
+    assert reply.text == "".join(emitted) == expected
+
+
+@pytest.mark.parametrize("case", ["failed", "truncated", "changed_terminal_text"])
+async def test_relaxed_accepted_failure_never_replays_on_luna(monkeypatch, case):
+    monkeypatch.setenv("HERMES_API_KEY", "test-private-key")
+    events, _ = _stream_fixture(case)
+    emitted = []
+
+    async def sink(text):
+        emitted.append(text)
+
+    class Fallback:
+        async def answer(self, *args, **kwargs):
+            raise AssertionError("accepted stream must not be replayed")
+
+    hermes = HermesClient(HermesSettings(base_url="https://example.test/v1", relaxed_streaming=True),
+                          LunaSettings(), transport=httpx.MockTransport(lambda _: httpx.Response(
+                              200, headers={"content-type": "text/event-stream"},
+                              stream=_CapturedEvents(events, lambda: None))))
+    with pytest.raises(LunaError) as error:
+        await HermesWithLuna(hermes, Fallback()).answer("Synthetic question", previous_response_id=None,
+                                                      on_text=sink, **CONTEXT)
+    assert emitted  # failure occurs after speech has begun
+    assert error.value.retry_safe is False
+    assert "test-private-key" not in str(error.value)
+
+
+async def test_accepted_stream_sink_http_error_cannot_trigger_failover(monkeypatch):
+    monkeypatch.setenv("HERMES_API_KEY", "test-private-key")
+    events, _ = _stream_fixture("strict_final")
+
+    async def sink(text):
+        request = httpx.Request("POST", "https://example.test/downstream")
+        raise httpx.HTTPStatusError("downstream unauthorized", request=request,
+                                    response=httpx.Response(401, request=request))
+
+    class Fallback:
+        async def answer(self, *args, **kwargs):
+            raise AssertionError("accepted stream must not be replayed")
+
+    hermes = HermesClient(HermesSettings(base_url="https://example.test/v1"), LunaSettings(),
+                          transport=httpx.MockTransport(lambda _: httpx.Response(
+                              200, headers={"content-type": "text/event-stream"},
+                              stream=_CapturedEvents(events, lambda: None))))
+    with pytest.raises(LunaError) as error:
+        await HermesWithLuna(hermes, Fallback()).answer("Synthetic question", previous_response_id=None,
+                                                      on_text=sink, **CONTEXT)
+    assert error.value.retry_safe is False
+
+
+async def test_relaxed_whitespace_only_transcript_is_not_a_successful_answer(monkeypatch):
+    monkeypatch.setenv("HERMES_API_KEY", "test-private-key")
+    events, _ = _stream_fixture("missing_phase")
+    for event in events:
+        if event["type"] == "response.output_text.delta":
+            event["delta"] = " \n "
+        elif event["type"] == "response.output_text.done":
+            event["text"] = " \n "
+        elif event["type"] == "response.output_item.done":
+            event["item"]["content"][0]["text"] = " \n "
+        elif event["type"] == "response.completed":
+            event["response"]["output"][0]["content"][0]["text"] = " \n "
+
+    async def sink(text):
+        pass
+
+    client = HermesClient(HermesSettings(base_url="https://example.test/v1", relaxed_streaming=True),
+                          LunaSettings(), transport=httpx.MockTransport(lambda _: httpx.Response(
+                              200, headers={"content-type": "text/event-stream"},
+                              stream=_CapturedEvents(events, lambda: None))))
+    with pytest.raises(LunaError, match="invalid or empty answer") as error:
+        await client.answer("Synthetic question", previous_response_id=None, on_text=sink, **CONTEXT)
+    assert error.value.retry_safe is False

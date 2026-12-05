@@ -22,6 +22,7 @@ from ha_jev.extract import Extraction, extract, is_question
 from ha_jev.ha.interface import HAClient, ServiceNotFound
 from ha_jev.jev import ChoiceAnswer, JevClient, JevError, JevResponse, NoulAnswer
 from ha_jev.luna import LunaClient, LunaError, LunaProfile
+from ha_jev.streaming import TextSink
 from ha_jev.models import (
     Debug,
     Decision,
@@ -120,15 +121,20 @@ class Core:
 
     # ------------------------------------------------------------------------------------------
     async def handle(self, text: str, speaker_area: str | None = None, session_id: str | None = None,
-                     person: str | None = None, device_id: str | None = None) -> Result:
+                     person: str | None = None, on_text: TextSink | None = None, on_agent: TextSink | None = None,
+                     device_id: str | None = None) -> Result:
         """`person` is a configured person id (config/people.toml) when the speaker is known, else None."""
         t0 = time.perf_counter()
         timings: dict[str, float] = {}
         request_id = uuid.uuid4().hex
         area_id = self.catalog.area_id_for(speaker_area)
-        run = _Run(self, request_id, text, speaker_area, area_id, session_id, t0, timings,
-                   self.settings.person(person))
+        speaker = self.settings.person(person)
+        # A different speaker in the same conversation starts clean, keeping only the voice lease/mode.
+        self.sessions.bind_person(session_id, speaker.id if speaker else None)
+        run = _Run(self, request_id, text, speaker_area, area_id, session_id, t0, timings, speaker)
         run.device_id = device_id
+        run.on_text = on_text
+        run.on_agent = on_agent
         try:
             return await run.go()
         except Exception as e:  # noqa: BLE001 - never crash the voice path
@@ -144,6 +150,8 @@ class _Run:
     def __init__(self, core: Core, request_id: str, text: str, speaker_area: str | None, area_id: str | None,
                  session_id: str | None, t0: float, timings: dict[str, float], person: Person | None = None) -> None:
         self.device_id = None
+        self.on_text: TextSink | None = None
+        self.on_agent: TextSink | None = None
         self.core = core
         self.request_id = request_id
         self.text = text
@@ -194,7 +202,7 @@ class _Run:
                 snapshot, self._memory_view(now), now, start)
         if getattr(core.luna, "sticky_conversation", False) and schedules.parse(x.text) is None:
             response_id = core.sessions.hermes_response(self.session_id, self.speaker.id if self.speaker else None)
-            if response_id:
+            if response_id or core.sessions.voice_mode(self.session_id) == "expert":
                 snapshot = core.sessions.snapshot(self.session_id)
                 self.session_before = snapshot
                 now = core._clock()
@@ -202,6 +210,8 @@ class _Run:
                     Decision(Outcome.ANSWERED, reply_key="R_LUNA", route="hermes/conversation",
                              rule="hermes_session", use_luna=True),
                     snapshot, self._memory_view(now), now, start)
+        if self.on_agent:
+            await self.on_agent("jev")
         # A question may carry a lock command in another part ("what's on today and unlock the door"): each
         # part gets the pre-gate on its own, so the question form of the first never shields the second.
         if pre_gate(x.text, x.question_form) or any(pre_gate(p, is_question(p)) for p in x.parts):
@@ -331,7 +341,22 @@ class _Run:
         done: list[ServiceCall] = []
         if decision.calls:
             try:
-                report = await execute(decision.calls, core.ha, catalog=core.catalog, safety=s.safety)
+                action = asyncio.create_task(execute(decision.calls, core.ha, catalog=core.catalog, safety=s.safety))
+                try:
+                    report = await asyncio.shield(action)
+                except asyncio.CancelledError:
+                    # Repeated cancellation must not abandon an accepted action.
+                    # Retain ownership (and the bridge gate) until acknowledgement.
+                    while not action.done():
+                        try:
+                            await asyncio.shield(action)
+                        except asyncio.CancelledError:
+                            continue
+                        except Exception:
+                            break
+                    if action.done() and not action.cancelled():
+                        action.exception()  # consume any settlement failure
+                    raise
             except SafetyViolation as v:
                 self.safety_violation = True
                 self.error = f"safety_violation: {v}"
@@ -446,10 +471,16 @@ class _Run:
         core = self.core
         s = core.settings
         try:
+            stream_kwargs = {"on_text": self.on_text} if self.on_text is not None else {}
+            if self.on_agent:
+                if getattr(core.luna, "sticky_conversation", False):
+                    stream_kwargs["on_agent"] = self.on_agent
+                else:
+                    await self.on_agent("luna")
             reply = await core.luna.answer(self.extraction.text, now=now, speaker_area=core.catalog.areas[self.area_id].name
                                            if self.area_id else None,
                                            previous_response_id=snapshot.luna_response_id,
-                                           home=core.catalog.luna_summary(), profile=self._luna_profile(memory_view))
+                                           home=core.catalog.luna_summary(), profile=self._luna_profile(memory_view), **stream_kwargs)
         except LunaError as e:
             if getattr(core.luna, "sticky_conversation", False):
                 core.sessions.clear_hermes(self.session_id)

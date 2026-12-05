@@ -40,19 +40,22 @@ def create_app(users: dict[str, UserRuntime], api_key: str) -> web.Application:
     app = web.Application(middlewares=[authenticate], client_max_size=16384)
 
     async def models(request):
-        return web.json_response({"data": [{"id": "jev", "loaded": bool(users)}], "contract_version": 1})
+        return web.json_response({"data": [{"id": "jev", "loaded": bool(users)}], "contract_version": 1, "stream_contract_version": 1, "session_contract_version": 1})
 
-    async def converse(request):
+    async def validate(request):
         try:
             data = await request.json()
         except (ValueError, UnicodeError):
             raise web.HTTPBadRequest(text="Invalid JSON") from None
-        if not isinstance(data, dict) or set(data) - {"text", "user_id", "conversation_id", "speaker_area", "device_id"}:
+        if not isinstance(data, dict) or set(data) - {"text", "user_id", "conversation_id", "speaker_area", "speaker_id", "routing_events", "device_id"}:
             raise web.HTTPBadRequest(text="Invalid conversation fields")
+        if type(data.get("routing_events", False)) is not bool:
+            raise web.HTTPBadRequest(text="Invalid routing events flag")
         text = data.get("text")
         uid = data.get("user_id")
         cid = data.get("conversation_id")
         area = data.get("speaker_area")
+        device_id = data.get("device_id")
         if not isinstance(text, str) or not text.strip() or len(text) > 4000:
             raise web.HTTPBadRequest(text="Text must contain 1–4000 characters")
         if not isinstance(uid, str) or uid not in users:
@@ -61,21 +64,139 @@ def create_app(users: dict[str, UserRuntime], api_key: str) -> web.Application:
             raise web.HTTPBadRequest(text="Conversation ID required, at most 128 characters")
         if area is not None and (not isinstance(area, str) or len(area) > 128):
             raise web.HTTPBadRequest(text="Invalid speaker area")
-        device = data.get("device_id")
-        if device is not None and (not isinstance(device, str) or not device or len(device) > 128):
+        if device_id is not None and (not isinstance(device_id, str) or not device_id or len(device_id) > 128):
             raise web.HTTPBadRequest(text="Invalid device ID")
+        speaker_id = data.get("speaker_id")
+        if speaker_id is not None and (not isinstance(speaker_id, str)
+                or not 0 < len(speaker_id) <= 128 or speaker_id != speaker_id.strip()):
+            raise web.HTTPBadRequest(text="Invalid speaker ID")
         runtime = users[uid]
+        person = speaker_id if "speaker_id" in data else runtime.person
+        return text, cid, area, runtime, person, data.get("routing_events", False), device_id
+
+    def result_data(result, runtime, cid):
+        trace = getattr(getattr(result, "debug", None), "luna", None)
+        model = getattr(trace, "model", "")
+        agent = "hermes" if model.startswith("hermes/") else "luna" if trace else "jev"
+        mode = runtime.core.sessions.voice_mode(cid) if hasattr(runtime.core, "sessions") else "simple"
+        return {"agent": agent, "session_mode": mode, "contract_version": 1, "request_id": result.request_id,
+                "outcome": str(result.outcome), "response_mode": str(result.response_mode), "reply": result.reply}
+
+    async def converse(request):
+        text, cid, area, runtime, person, routing_events, device_id = await validate(request)
         # Each user's entire core is independent. Same-user sessions serialized to avoid
-        # competing pending confirmations; browser cannot select person or token.
+        # competing pending confirmations; the trusted adapter may assert a speaker but never select a token.
         if runtime.gate.locked():
             raise web.HTTPTooManyRequests(headers={"Retry-After": "1"})
         async with runtime.gate:
-            result = await runtime.core.handle(text, speaker_area=area, session_id=cid, person=runtime.person, **({"device_id": device} if device else {}))
-        return web.json_response({"contract_version": 1, "request_id": result.request_id,
-            "outcome": str(result.outcome), "response_mode": str(result.response_mode), "reply": result.reply})
+            result = await runtime.core.handle(text, speaker_area=area, session_id=cid, person=person,
+                                               **({"device_id": device_id} if device_id else {}))
+        return web.json_response(result_data(result, runtime, cid))
 
+    async def converse_stream(request):
+        text, cid, area, runtime, person, routing_events, device_id = await validate(request)
+        if runtime.gate.locked():
+            raise web.HTTPTooManyRequests(headers={"Retry-After": "1"})
+        await runtime.gate.acquire()
+        response = web.StreamResponse(headers={"Content-Type": "text/event-stream",
+            "Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        queue = asyncio.Queue(maxsize=16)
+        emitted = ""
+        async def enqueue(event, data):
+            await asyncio.wait_for(queue.put((event, data)), timeout=10)
+        async def on_text(delta):
+            nonlocal emitted
+            if not isinstance(delta, str) or len(emitted) + len(delta) > 4000:
+                raise ValueError("Invalid streamed text")
+            emitted += delta
+            await enqueue("text", {"text": delta})
+        async def on_agent(agent):
+            mode = "expert" if agent in ("hermes", "luna") else runtime.core.sessions.voice_mode(cid)
+            await enqueue("agent", {"agent": agent, "session_mode": mode})
+        async def produce():
+            try:
+                async with asyncio.timeout(330):
+                    result = await runtime.core.handle(text, speaker_area=area, session_id=cid,
+                                                      person=person, on_text=on_text,
+                                                      **({"on_agent": on_agent} if routing_events else {}),
+                                                      **({"device_id": device_id} if device_id else {}))
+                if not result.reply.startswith(emitted):
+                    await enqueue("error", {"message": "Response changed after streaming began"})
+                else:
+                    suffix = result.reply[len(emitted):]
+                    if suffix:
+                        await on_text(suffix)
+                    await enqueue("result", result_data(result, runtime, cid))
+            except Exception:
+                await enqueue("error", {"message": "Conversation stream failed"})
+            finally:
+                # Do not block cancellation while attempting to enqueue terminal state.
+                if not asyncio.current_task().cancelling():
+                    await enqueue("done", {})
+        async def disconnected():
+            while request.transport is not None and not request.transport.is_closing():
+                await asyncio.sleep(0.1)
+        producer = monitor = pending = None
+        try:
+            await response.prepare(request)
+            producer = asyncio.create_task(produce())
+            monitor = asyncio.create_task(disconnected())
+            seq = 0
+            while True:
+                pending = asyncio.create_task(queue.get())
+                ready, _ = await asyncio.wait({pending, monitor}, return_when=asyncio.FIRST_COMPLETED, timeout=340)
+                if not ready or monitor in ready:
+                    break
+                event, data = pending.result()
+                pending = None
+                data = {**data, "seq": seq, "stream_contract_version": 1}
+                seq += 1
+                frame = f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+                await asyncio.wait_for(response.write(frame.encode()), timeout=10)
+                if event == "done":
+                    await response.write_eof()
+                    break
+        except (ConnectionError, RuntimeError, TimeoutError):
+            pass
+        finally:
+            tasks = [t for t in (producer, monitor, pending) if t is not None]
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            runtime.gate.release()
+        return response
+
+    async def session_control(request):
+        try:
+            data = await request.json()
+        except (ValueError, UnicodeError):
+            raise web.HTTPBadRequest(text="Invalid JSON") from None
+        if not isinstance(data, dict) or set(data) - {"user_id", "conversation_id", "action", "mode"}:
+            raise web.HTTPBadRequest(text="Invalid session fields")
+        uid, cid = data.get("user_id"), data.get("conversation_id")
+        if not isinstance(uid, str) or uid not in users:
+            raise web.HTTPForbidden(text="Home Assistant user is not configured")
+        action, mode = data.get("action"), data.get("mode", "simple")
+        if action not in ("capabilities", "start", "touch", "end") or mode not in ("simple", "expert"):
+            raise web.HTTPBadRequest(text="Invalid session action or mode")
+        runtime = users[uid]
+        expert = getattr(runtime.core.luna, "sticky_conversation", False)
+        result = {"version": 1, "supported": True, "expert_available": expert,
+                  "session_mode": "simple", "session_active": False, "lease_seconds": 60}
+        if action != "capabilities":
+            if not isinstance(cid, str) or not cid or len(cid) > 128:
+                raise web.HTTPBadRequest(text="Conversation ID required, at most 128 characters")
+            if mode == "expert" and not expert:
+                raise web.HTTPForbidden(text="Expert mode unavailable for this user")
+            result["conversation_id"] = cid
+            result["session_mode"] = runtime.core.sessions.voice_control(cid, action, mode)
+            result["session_active"] = runtime.core.sessions.voice_active(cid)
+        return web.json_response(result)
+
+    app.router.add_post("/v1/session", session_control)
     app.router.add_get("/v1/models", models)
     app.router.add_post("/v1/conversation", converse)
+    app.router.add_post("/v1/conversation/stream", converse_stream)
     return app
 
 
@@ -86,6 +207,7 @@ async def build_app(args):
     from ha_jev.hermes import make_fallback
     from ha_jev.jev import TypeSafeJevClient
     from ha_jev.memory import MemoryStore
+    from ha_jev.obslog import RequestLog
 
     key = os.environ.get("HA_JEV_BRIDGE_KEY", "")
     if len(key) < 32:
@@ -100,6 +222,8 @@ async def build_app(args):
         raise ValueError("Users file must map HA user IDs to token_env and optional person")
     users, resources, mcp_keys = {}, [], {}
     memory = MemoryStore.from_settings(settings.memory)
+    log = RequestLog(Path(os.environ.get("HA_JEV_DATA_DIR") or ".") / settings.log.dir,
+                     settings.log.enabled)
     try:
         for uid, config in identities.items():
             if not isinstance(config, dict) or set(config) - {"token_env", "person", "allow_hermes", "mcp_key_env"}:
@@ -124,7 +248,7 @@ async def build_app(args):
             fallback = make_fallback(settings, args.fallback, args.no_llm)
             # Persistent memory shared by configured person policy; no private identity from caller.
             core = await Core.create(settings, ha, jev, fallback,
-                                     memory=memory)
+                                     memory=memory, log=log)
             users[uid] = UserRuntime(core, person)
             if config.get("mcp_key_env"):
                 mcp_key = os.environ.get(config["mcp_key_env"], "")

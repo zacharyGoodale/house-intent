@@ -1,11 +1,11 @@
 """Configure TLS and separate core/speech credentials."""
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow
+from homeassistant.config_entries import ConfigFlow, OptionsFlow
 from homeassistant.helpers import selector
 from . import DOMAIN
 from .client import tls_context
 
-FIELDS = ("core_url", "core_key", "core_ca_file", "speech_url", "speech_key", "speech_ca_file")
+FIELDS = ("core_url", "core_key", "core_ca_file", "speech_url", "speech_key", "speech_ca_file", "streaming_enabled")
 SCHEMA = vol.Schema({
     vol.Required("core_url", description={"suggested_value": "https://bridge.example.test:8444"}): str,
     vol.Required("core_key"): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
@@ -13,11 +13,16 @@ SCHEMA = vol.Schema({
     vol.Required("speech_url", description={"suggested_value": "https://speech.example.test:8443"}): str,
     vol.Required("speech_key"): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
     vol.Optional("speech_ca_file", default=""): str,
+    vol.Optional("streaming_enabled", default=False): bool,
 })
 
 
 class JevConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    def async_get_options_flow(config_entry):
+        return JevOptionsFlow()
 
     async def async_step_user(self, user_input=None):
         errors = {}
@@ -32,3 +37,16 @@ class JevConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 return self.async_create_entry(title="Jev Voice", data=user_input)
         return self.async_show_form(step_id="user", data_schema=SCHEMA, errors=errors)
+
+
+class JevOptionsFlow(OptionsFlow):
+    """Enable streaming for an existing entry without touching its credentials."""
+
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(title="", data={
+                "streaming_enabled": user_input.get("streaming_enabled") is True})
+        enabled = self.config_entry.options.get("streaming_enabled",
+            self.config_entry.data.get("streaming_enabled", False)) is True
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Required("streaming_enabled", default=enabled): bool}))

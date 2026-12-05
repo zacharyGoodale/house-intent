@@ -99,6 +99,8 @@ TEMPLATES: dict[str, str] = {
     "Q_NEXT_ALARM": "Your next {kind} is {day} at {time}.",
     "Q_NO_ALARM": "You don't have {article} {kind} set.",
     "Q_SUN": "{event} is at {time}{suffix}.",
+    "Q_DATE": "It's {date}.",
+    "Q_TIME": "It's {time}.",
     "Q_PLAYING": "The {name} is playing {title}{by}.",
     "Q_PAUSED": "The {name} is paused.",
     "Q_NOTHING_PLAYING": "Nothing is playing on the {name}.",
@@ -188,6 +190,11 @@ def _as_dt(v: Any) -> datetime:
 
 def _time_params(key: str, params: dict[str, Any]) -> dict[str, Any]:
     """Wording for times lives here, not in policy (standards review, divergent change)."""
+    if key == "Q_DATE":
+        now = _as_dt(params["now"])
+        params["date"] = f"{now:%A}, {now:%B} {now.day}, {now.year}"
+    if key == "Q_TIME":
+        params["time"] = _fmt_time(_as_dt(params["now"]))
     if key in ("Q_SUN", "Q_NEXT_ALARM") and "at" in params:
         at, now = _as_dt(params["at"]), _as_dt(params["now"])
         day = _day_word(at, now)
