@@ -19,6 +19,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#routing">Routing</a>
         <a href="#mcp">MCP</a>
+        <a href="#speech">Speech</a>
         <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </nav>
     </div>
@@ -147,6 +148,85 @@
             <li>Works with Claude Code, Hermes, or any MCP-compatible agent</li>
             <li>Locks, alarms, and private calendars stay protected by default</li>
           </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Voice Pipeline (Local or Cloud Speech) -->
+    <section id="speech" class="feature-band">
+      <div class="container feature-grid">
+        <div class="feature-copy">
+          <h2>Local or cloud speech</h2>
+          <p>Run speech-to-text and text-to-speech on your own hardware, or connect any cloud provider through Home Assistant Assist.</p>
+          <ul class="caret-list">
+            <li>Run STT and TTS locally with Parakeet, Whisper, Piper, or a self-hosted speech server</li>
+            <li>Or swap in Home Assistant Cloud, OpenAI, or any Assist-compatible cloud provider</li>
+            <li>Supports streaming audio replies, confirmation chimes, and optional speaker identification</li>
+          </ul>
+        </div>
+
+        <div class="feature-media">
+          <div class="pipeline-diagram" id="pipeline-diagram" data-mode="local">
+            <div class="pipeline-toolbar">
+              <div class="pipeline-toggle" role="group" aria-label="Speech pipeline mode">
+                <button type="button" class="pipeline-btn is-active" data-pipeline-mode="local" aria-pressed="true">Local</button>
+                <button type="button" class="pipeline-btn" data-pipeline-mode="cloud" aria-pressed="false">Cloud</button>
+              </div>
+            </div>
+
+            <div class="pipeline-flow">
+              <div class="pipeline-device">
+                <img
+                  src="./media/puck-still.webp"
+                  width="800"
+                  height="640"
+                  alt="Voice satellite hardware"
+                  class="pipeline-puck"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span class="pipeline-device-label">Voice satellite</span>
+              </div>
+
+              <div class="pipeline-connector" aria-hidden="true">
+                <span class="pipeline-stem"></span>
+                <span class="pipeline-bracket">
+                  <span class="pipeline-arrow pipeline-arrow-in"></span>
+                  <span class="pipeline-arrow pipeline-arrow-out"></span>
+                </span>
+              </div>
+
+              <div class="pipeline-stages">
+                <div class="pipeline-node pipeline-node-swappable" data-stage="stt">
+                  <div class="pipeline-node-head">
+                    <span class="pipeline-node-title">STT</span>
+                    <span class="pipeline-node-tag" data-pipeline-text="stt-tag">Local</span>
+                  </div>
+                  <p class="pipeline-node-detail" data-pipeline-text="stt-detail">Parakeet, Whisper, or Wyoming on your LAN</p>
+                </div>
+
+                <div class="pipeline-step" aria-hidden="true"></div>
+
+                <div class="pipeline-node pipeline-node-core" data-stage="router">
+                  <div class="pipeline-node-head">
+                    <span class="pipeline-node-title">House Intent</span>
+                    <span class="pipeline-node-tag">Router</span>
+                  </div>
+                  <p class="pipeline-node-detail">Single-pass Jev routing, safety guard, optional Hermes</p>
+                </div>
+
+                <div class="pipeline-step" aria-hidden="true"></div>
+
+                <div class="pipeline-node pipeline-node-swappable" data-stage="tts">
+                  <div class="pipeline-node-head">
+                    <span class="pipeline-node-title">TTS</span>
+                    <span class="pipeline-node-tag" data-pipeline-text="tts-tag">Local</span>
+                  </div>
+                  <p class="pipeline-node-detail" data-pipeline-text="tts-detail">Streaming audio, Piper, or confirmation chimes</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

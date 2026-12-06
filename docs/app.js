@@ -184,4 +184,62 @@
     );
     sectionVideos.forEach((v) => observer.observe(v));
   }
+
+  // Interactive Local / Cloud toggle for the voice pipeline schematic
+  const pipelineDiagram = document.getElementById('pipeline-diagram');
+  if (pipelineDiagram) {
+    const modes = {
+      local: {
+        'stt-tag': 'Local',
+        'stt-detail': 'Parakeet, Whisper, or Wyoming on your LAN',
+        'tts-tag': 'Local',
+        'tts-detail': 'Streaming audio, Piper, or confirmation chimes',
+      },
+      cloud: {
+        'stt-tag': 'Cloud',
+        'stt-detail': 'Home Assistant Cloud, OpenAI, or Assist STT',
+        'tts-tag': 'Cloud',
+        'tts-detail': 'Home Assistant Cloud, OpenAI, or Assist TTS',
+      },
+    };
+
+    const buttons = Array.from(pipelineDiagram.querySelectorAll('[data-pipeline-mode]'));
+    const swappableNodes = Array.from(pipelineDiagram.querySelectorAll('.pipeline-node-swappable'));
+    const textTargets = Array.from(pipelineDiagram.querySelectorAll('[data-pipeline-text]'));
+    let swapTimer = null;
+
+    const applyMode = (mode) => {
+      const copy = modes[mode];
+      if (!copy || pipelineDiagram.dataset.mode === mode) return;
+      pipelineDiagram.dataset.mode = mode;
+
+      buttons.forEach((btn) => {
+        const active = btn.dataset.pipelineMode === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      clearTimeout(swapTimer);
+      if (reducedMotion) {
+        textTargets.forEach((el) => {
+          const key = el.dataset.pipelineText;
+          if (key && copy[key]) el.textContent = copy[key];
+        });
+        return;
+      }
+
+      swappableNodes.forEach((n) => n.classList.add('is-updating'));
+      swapTimer = setTimeout(() => {
+        textTargets.forEach((el) => {
+          const key = el.dataset.pipelineText;
+          if (key && copy[key]) el.textContent = copy[key];
+        });
+        swappableNodes.forEach((n) => n.classList.remove('is-updating'));
+      }, 110);
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => applyMode(btn.dataset.pipelineMode));
+    });
+  }
 })();
