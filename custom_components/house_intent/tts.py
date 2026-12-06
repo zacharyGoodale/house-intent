@@ -1,4 +1,4 @@
-"""Mac mini speech with optional native Assist text/audio streaming."""
+"""House Intent speech service TTS with optional native Assist text/audio streaming."""
 import io
 import wave
 from homeassistant.components.tts import TextToSpeechEntity, TTSAudioResponse
@@ -18,7 +18,7 @@ class JevTTS(TextToSpeechEntity):
 
     def __init__(self, entry):
         self.client = entry.runtime_data["speech"]
-        self._attr_name = "Mac mini TTS"
+        self._attr_name = "House Intent text-to-speech"
         self._attr_unique_id = entry.entry_id + "-tts"
         self.streaming_enabled = entry.runtime_data.get("streaming_enabled") is True
 

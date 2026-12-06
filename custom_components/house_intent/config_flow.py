@@ -1,4 +1,4 @@
-"""Configure TLS and separate core/speech credentials."""
+"""Configure TLS and separate bridge/speech credentials; speech is optional."""
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, OptionsFlow
 from homeassistant.helpers import selector
@@ -10,8 +10,8 @@ SCHEMA = vol.Schema({
     vol.Required("core_url", description={"suggested_value": "https://bridge.example.test:8444"}): str,
     vol.Required("core_key"): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
     vol.Optional("core_ca_file", default=""): str,
-    vol.Required("speech_url", description={"suggested_value": "https://speech.example.test:8443"}): str,
-    vol.Required("speech_key"): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
+    vol.Optional("speech_url", default=""): str,
+    vol.Optional("speech_key", default=""): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
     vol.Optional("speech_ca_file", default=""): str,
     vol.Optional("streaming_enabled", default=False): bool,
 })
@@ -28,14 +28,18 @@ class JevConfigFlow(ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             try:
-                for prefix in ("core", "speech"):
+                user_input = {**user_input, "speech_url": user_input.get("speech_url", "").strip()}
+                if not user_input["speech_url"]:
+                    # Conversation agent only; STT/TTS come from other providers.
+                    user_input.update(speech_key="", speech_ca_file="", streaming_enabled=False)
+                for prefix in ("core", "speech") if user_input["speech_url"] else ("core",):
                     await self.hass.async_add_executor_job(tls_context, user_input[prefix + "_url"], user_input.get(prefix + "_ca_file", ""))
                     if len(user_input[prefix + "_key"]) < 32:
                         raise ValueError("Key too short")
             except (ValueError, OSError):
                 errors["base"] = "invalid_config"
             else:
-                return self.async_create_entry(title="Jev Voice", data=user_input)
+                return self.async_create_entry(title="House Intent", data=user_input)
         return self.async_show_form(step_id="user", data_schema=SCHEMA, errors=errors)
 
 

@@ -295,3 +295,50 @@ def test_session_commands_answer_to_new_and_pre_rename_names(modules):
     modules["session"].async_register(hass)  # idempotent
     assert sorted(hass.data["_ws"]) == ["ha_jev/session", "ha_jev/session/events",
                                         "house_intent/session", "house_intent/session/events"]
+
+
+async def test_setup_without_speech_is_a_conversation_agent_only(modules, monkeypatch):
+    integration = modules['integration']
+    class Remote:
+        supports_streaming = False
+        async def request(self, path): return {'stream_contract_version': 1, 'session_contract_version': 1}
+    built = []
+    def client(*args):
+        built.append(args[1])
+        return Remote()
+    monkeypatch.setattr(integration, 'VoiceClient', client)
+    forwarded = []
+    class Entries:
+        async def async_forward_entry_setups(self, entry, platforms): forwarded.append(platforms)
+        async def async_unload_platforms(self, entry, platforms):
+            forwarded.append(platforms)
+            return True
+    async def executor(function, *args): return function(*args)
+    hass = SimpleNamespace(async_add_executor_job=executor, config_entries=Entries(), data={})
+    entry = SimpleNamespace(entry_id='entry', options={'streaming_enabled': True},
+        data={'core_url': 'https://core.example', 'core_key': 'x' * 32, 'speech_url': '', 'speech_key': ''},
+        add_update_listener=lambda callback: None, async_on_unload=lambda callback: None)
+    assert await integration.async_setup_entry(hass, entry) is True
+    assert built == ['https://core.example']
+    assert entry.runtime_data['speech'] is None and entry.runtime_data['streaming_enabled'] is False
+    assert entry.runtime_data['session_supported'] is True
+    assert await integration.async_unload_entry(hass, entry) is True
+    assert forwarded == [['conversation'], ['conversation']]
+
+
+async def test_config_flow_accepts_missing_speech_but_validates_given_speech(modules):
+    flow = modules['config_flow'].JevConfigFlow()
+    async def executor(function, *args): return function(*args)
+    flow.hass = SimpleNamespace(async_add_executor_job=executor)
+    flow.async_create_entry = lambda **kwargs: kwargs
+    flow.async_show_form = lambda **kwargs: kwargs
+    core = {'core_url': 'https://core.example', 'core_key': 'x' * 32, 'core_ca_file': ''}
+    result = await flow.async_step_user({**core, 'speech_url': '  ', 'speech_key': '', 'streaming_enabled': True})
+    assert result['title'] == 'House Intent'
+    assert result['data']['speech_url'] == '' and result['data']['streaming_enabled'] is False
+    short = await flow.async_step_user({**core, 'speech_url': 'https://speech.example', 'speech_key': 'short'})
+    assert short['errors'] == {'base': 'invalid_config'}
+    plain = await flow.async_step_user({**core, 'speech_url': 'http://speech.example', 'speech_key': 'y' * 32})
+    assert plain['errors'] == {'base': 'invalid_config'}
+    ok = await flow.async_step_user({**core, 'speech_url': 'https://speech.example', 'speech_key': 'y' * 32})
+    assert ok['data']['speech_url'] == 'https://speech.example'
