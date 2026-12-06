@@ -185,32 +185,22 @@
     sectionVideos.forEach((v) => observer.observe(v));
   }
 
-  // Interactive Local / Cloud toggle for the voice pipeline schematic
+  // Auto-cycling Local <-> Cloud schematic (pauses off-screen, on hover, or briefly after manual selection)
   const pipelineDiagram = document.getElementById('pipeline-diagram');
   if (pipelineDiagram) {
-    const modes = {
-      local: {
-        'stt-tag': 'Local',
-        'stt-detail': 'Parakeet, Whisper, or Wyoming on your LAN',
-        'tts-tag': 'Local',
-        'tts-detail': 'Streaming audio, Piper, or confirmation chimes',
-      },
-      cloud: {
-        'stt-tag': 'Cloud',
-        'stt-detail': 'Home Assistant Cloud, OpenAI, or Assist STT',
-        'tts-tag': 'Cloud',
-        'tts-detail': 'Home Assistant Cloud, OpenAI, or Assist TTS',
-      },
-    };
-
+    const CYCLE_MS = 3800;
+    const MANUAL_PAUSE_MS = 9000;
     const buttons = Array.from(pipelineDiagram.querySelectorAll('[data-pipeline-mode]'));
     const swappableNodes = Array.from(pipelineDiagram.querySelectorAll('.pipeline-node-swappable'));
-    const textTargets = Array.from(pipelineDiagram.querySelectorAll('[data-pipeline-text]'));
-    let swapTimer = null;
+    let cycleTimer = null;
+    let pulseTimer = null;
+    let isVisible = false;
+    let isHovered = false;
+    let pausedUntil = 0;
 
-    const applyMode = (mode) => {
-      const copy = modes[mode];
-      if (!copy || pipelineDiagram.dataset.mode === mode) return;
+    const setMode = (mode, pulse = true) => {
+      if (mode !== 'local' && mode !== 'cloud') return;
+      if (pipelineDiagram.dataset.mode === mode) return;
       pipelineDiagram.dataset.mode = mode;
 
       buttons.forEach((btn) => {
@@ -219,27 +209,60 @@
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
 
-      clearTimeout(swapTimer);
-      if (reducedMotion) {
-        textTargets.forEach((el) => {
-          const key = el.dataset.pipelineText;
-          if (key && copy[key]) el.textContent = copy[key];
-        });
-        return;
+      if (pulse && !reducedMotion) {
+        clearTimeout(pulseTimer);
+        swappableNodes.forEach((n) => n.classList.add('is-pulsing'));
+        pulseTimer = setTimeout(() => {
+          swappableNodes.forEach((n) => n.classList.remove('is-pulsing'));
+        }, 520);
       }
+    };
 
-      swappableNodes.forEach((n) => n.classList.add('is-updating'));
-      swapTimer = setTimeout(() => {
-        textTargets.forEach((el) => {
-          const key = el.dataset.pipelineText;
-          if (key && copy[key]) el.textContent = copy[key];
-        });
-        swappableNodes.forEach((n) => n.classList.remove('is-updating'));
-      }, 110);
+    const scheduleNext = (delay = CYCLE_MS) => {
+      clearTimeout(cycleTimer);
+      if (reducedMotion || !isVisible || isHovered) return;
+      const wait = Math.max(delay, pausedUntil - Date.now());
+      cycleTimer = setTimeout(() => {
+        if (!isVisible || isHovered) return;
+        const next = pipelineDiagram.dataset.mode === 'local' ? 'cloud' : 'local';
+        setMode(next, true);
+        scheduleNext(CYCLE_MS);
+      }, wait);
     };
 
     buttons.forEach((btn) => {
-      btn.addEventListener('click', () => applyMode(btn.dataset.pipelineMode));
+      btn.addEventListener('click', () => {
+        pausedUntil = Date.now() + MANUAL_PAUSE_MS;
+        setMode(btn.dataset.pipelineMode, true);
+        scheduleNext(MANUAL_PAUSE_MS);
+      });
     });
+
+    if (!reducedMotion) {
+      pipelineDiagram.addEventListener('pointerenter', () => {
+        isHovered = true;
+        clearTimeout(cycleTimer);
+      });
+
+      pipelineDiagram.addEventListener('pointerleave', () => {
+        isHovered = false;
+        scheduleNext(CYCLE_MS);
+      });
+
+      if ('IntersectionObserver' in window) {
+        const pipeObserver = new IntersectionObserver(
+          (entries) => {
+            isVisible = entries.some((entry) => entry.isIntersecting);
+            if (isVisible) scheduleNext(2200);
+            else clearTimeout(cycleTimer);
+          },
+          { threshold: 0.35 }
+        );
+        pipeObserver.observe(pipelineDiagram);
+      } else {
+        isVisible = true;
+        scheduleNext(2200);
+      }
+    }
   }
 })();

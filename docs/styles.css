@@ -360,7 +360,9 @@ a {
 }
 
 .pipeline-toggle {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
   padding: 3px;
   border-radius: 9px;
@@ -368,7 +370,25 @@ a {
   background: rgba(255, 255, 255, 0.02);
 }
 
+.pipeline-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.pipeline-diagram[data-mode="cloud"] .pipeline-thumb {
+  transform: translateX(100%);
+}
+
 .pipeline-btn {
+  position: relative;
+  z-index: 1;
   appearance: none;
   border: 0;
   background: transparent;
@@ -377,10 +397,10 @@ a {
   font-size: 0.82rem;
   font-weight: 500;
   letter-spacing: -0.01em;
-  padding: 6px 14px;
+  padding: 6px 15px;
   border-radius: 6px;
   cursor: pointer;
-  transition: color 160ms ease, background-color 160ms ease;
+  transition: color 260ms ease;
 }
 
 .pipeline-btn:hover {
@@ -388,7 +408,6 @@ a {
 }
 
 .pipeline-btn.is-active {
-  background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
 }
 
@@ -494,9 +513,59 @@ a {
   box-shadow: inset 1px 0 0 rgba(125, 211, 252, 0.34);
 }
 
-.pipeline-node-swappable.is-updating .pipeline-node-tag,
-.pipeline-node-swappable.is-updating .pipeline-node-detail {
-  opacity: 0.35;
+.pipeline-node-swappable.is-pulsing {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.pipeline-slot {
+  display: grid;
+  overflow: hidden;
+}
+
+.pipeline-slot-tag {
+  justify-items: end;
+}
+
+.pipeline-variant {
+  grid-area: 1 / 1;
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(7px);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+/* Slight cascade from STT -> TTS while House Intent stays anchored */
+.pipeline-node[data-stage="tts"] .pipeline-variant {
+  transition-delay: 65ms;
+}
+
+.pipeline-diagram[data-mode="local"] .pipeline-variant[data-variant="local"],
+.pipeline-diagram[data-mode="cloud"] .pipeline-variant[data-variant="cloud"] {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.pipeline-diagram[data-mode="cloud"] .pipeline-variant[data-variant="local"] {
+  transform: translateY(-7px);
+}
+
+.pipeline-diagram[data-mode="local"] .pipeline-variant[data-variant="cloud"] {
+  transform: translateY(7px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-thumb,
+  .pipeline-variant,
+  .pipeline-node {
+    transition: none;
+  }
 }
 
 .pipeline-node-head {
@@ -518,7 +587,6 @@ a {
   font-weight: 500;
   color: var(--text-soft);
   letter-spacing: -0.01em;
-  transition: opacity 150ms ease, color 180ms ease;
 }
 
 .pipeline-node-core .pipeline-node-tag {
@@ -530,7 +598,6 @@ a {
   font-size: 0.86rem;
   line-height: 1.42;
   color: var(--text-secondary);
-  transition: opacity 150ms ease;
 }
 
 .pipeline-step {

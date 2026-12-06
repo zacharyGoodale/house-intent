@@ -169,6 +169,7 @@
           <div class="pipeline-diagram" id="pipeline-diagram" data-mode="local">
             <div class="pipeline-toolbar">
               <div class="pipeline-toggle" role="group" aria-label="Speech pipeline mode">
+                <span class="pipeline-thumb" aria-hidden="true"></span>
                 <button type="button" class="pipeline-btn is-active" data-pipeline-mode="local" aria-pressed="true">Local</button>
                 <button type="button" class="pipeline-btn" data-pipeline-mode="cloud" aria-pressed="false">Cloud</button>
               </div>
@@ -200,9 +201,15 @@
                 <div class="pipeline-node pipeline-node-swappable" data-stage="stt">
                   <div class="pipeline-node-head">
                     <span class="pipeline-node-title">STT</span>
-                    <span class="pipeline-node-tag" data-pipeline-text="stt-tag">Local</span>
+                    <span class="pipeline-slot pipeline-slot-tag">
+                      <span class="pipeline-node-tag pipeline-variant" data-variant="local">Local</span>
+                      <span class="pipeline-node-tag pipeline-variant" data-variant="cloud">Cloud</span>
+                    </span>
                   </div>
-                  <p class="pipeline-node-detail" data-pipeline-text="stt-detail">Parakeet, Whisper, or Wyoming on your LAN</p>
+                  <div class="pipeline-slot pipeline-slot-detail">
+                    <p class="pipeline-node-detail pipeline-variant" data-variant="local">Parakeet, Whisper, or Wyoming on your LAN</p>
+                    <p class="pipeline-node-detail pipeline-variant" data-variant="cloud">Home Assistant Cloud, OpenAI, or Assist STT</p>
+                  </div>
                 </div>
 
                 <div class="pipeline-step" aria-hidden="true"></div>
@@ -220,9 +227,15 @@
                 <div class="pipeline-node pipeline-node-swappable" data-stage="tts">
                   <div class="pipeline-node-head">
                     <span class="pipeline-node-title">TTS</span>
-                    <span class="pipeline-node-tag" data-pipeline-text="tts-tag">Local</span>
+                    <span class="pipeline-slot pipeline-slot-tag">
+                      <span class="pipeline-node-tag pipeline-variant" data-variant="local">Local</span>
+                      <span class="pipeline-node-tag pipeline-variant" data-variant="cloud">Cloud</span>
+                    </span>
                   </div>
-                  <p class="pipeline-node-detail" data-pipeline-text="tts-detail">Streaming audio, Piper, or confirmation chimes</p>
+                  <div class="pipeline-slot pipeline-slot-detail">
+                    <p class="pipeline-node-detail pipeline-variant" data-variant="local">Streaming audio, Piper, or confirmation chimes</p>
+                    <p class="pipeline-node-detail pipeline-variant" data-variant="cloud">Home Assistant Cloud, OpenAI, or Assist TTS</p>
+                  </div>
                 </div>
               </div>
             </div>
