@@ -28,6 +28,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Cache-bust static assets
+        run: |
+          SHORT_SHA="${GITHUB_SHA::8}"
+          sed -i "s|href=\"./styles.css\"|href=\"./styles.css?v=${SHORT_SHA}\"|g; s|src=\"./app.js\"|src=\"./app.js?v=${SHORT_SHA}\"|g" docs/index.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
