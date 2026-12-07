@@ -1,12 +1,13 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hmac
 import io
 import logging
 import os
 from pathlib import Path
+import re
 import tempfile
 import wave
 
@@ -18,6 +19,8 @@ from .streaming import register_streaming
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_BODY = 3 * 1024 * 1024
+# Backends that produce PCM incrementally; chatterbox renders whole utterances.
+STREAMING_BACKENDS = frozenset({"kokoro", "elevenlabs"})
 
 
 @dataclass
@@ -36,8 +39,21 @@ class Settings:
     capture_audio: bool = False
     capture_dir: str = ".runtime/captures"
     capture_max_files: int = 200
+    elevenlabs_api_key: str = field(default="", repr=False)
+    elevenlabs_voice_id: str = ""
+    elevenlabs_model: str = "eleven_flash_v2_5"
+    elevenlabs_timeout: float = 3.0
 
     def __post_init__(self):
+        if self.tts_backend == "elevenlabs":
+            if not self.elevenlabs_api_key.strip():
+                raise ValueError("SPEECH_ELEVENLABS_API_KEY is required for the elevenlabs backend")
+            if not re.fullmatch(r"[A-Za-z0-9]{1,64}", self.elevenlabs_voice_id):
+                raise ValueError("SPEECH_ELEVENLABS_VOICE_ID must be an ElevenLabs voice ID")
+            if not re.fullmatch(r"[a-z0-9_]{1,64}", self.elevenlabs_model):
+                raise ValueError("SPEECH_ELEVENLABS_MODEL must be an ElevenLabs model ID")
+            if not 0.5 <= self.elevenlabs_timeout <= 30:
+                raise ValueError("SPEECH_ELEVENLABS_TIMEOUT must be between 0.5 and 30 seconds")
         if not 0 <= self.speaker_threshold <= 1 or not 0 <= self.speaker_margin <= 1:
             raise ValueError("Speaker threshold and margin must be between 0 and 1")
         if self.capture_max_files < 1:
@@ -56,10 +72,11 @@ class Settings:
         default_model = ("mlx-community/parakeet-tdt-0.6b-v3" if backend == "parakeet"
                          else "mlx-community/whisper-large-v3-turbo")
         tts_backend = os.getenv("SPEECH_TTS_BACKEND", "kokoro")
-        if tts_backend not in {"kokoro", "chatterbox"}:
-            raise RuntimeError("SPEECH_TTS_BACKEND must be kokoro or chatterbox")
-        tts_default = ("mlx-community/Kokoro-82M-bf16" if tts_backend == "kokoro"
-                       else "mlx-community/chatterbox-multilingual-v3")
+        if tts_backend not in {"kokoro", "chatterbox", "elevenlabs"}:
+            raise RuntimeError("SPEECH_TTS_BACKEND must be kokoro, chatterbox or elevenlabs")
+        # ElevenLabs falls back to the local Kokoro model, so its model setting is Kokoro's.
+        tts_default = ("mlx-community/chatterbox-multilingual-v3" if tts_backend == "chatterbox"
+                       else "mlx-community/Kokoro-82M-bf16")
         capture = os.getenv("SPEECH_CAPTURE_AUDIO", "false").lower()
         if capture not in {"true", "false", "1", "0"}:
             raise ValueError("SPEECH_CAPTURE_AUDIO must be true or false")
@@ -75,7 +92,11 @@ class Settings:
                    speaker_margin=float(os.getenv("SPEECH_SPEAKER_MARGIN", "0.10")),
                    capture_audio=capture in {"true", "1"},
                    capture_dir=os.getenv("SPEECH_CAPTURE_DIR", ".runtime/captures"),
-                   capture_max_files=int(os.getenv("SPEECH_CAPTURE_MAX_FILES", "200")))
+                   capture_max_files=int(os.getenv("SPEECH_CAPTURE_MAX_FILES", "200")),
+                   elevenlabs_api_key=os.getenv("SPEECH_ELEVENLABS_API_KEY", "").strip(),
+                   elevenlabs_voice_id=os.getenv("SPEECH_ELEVENLABS_VOICE_ID", "").strip(),
+                   elevenlabs_model=os.getenv("SPEECH_ELEVENLABS_MODEL", "eleven_flash_v2_5").strip(),
+                   elevenlabs_timeout=float(os.getenv("SPEECH_ELEVENLABS_TIMEOUT", "3.0")))
 
 
 class BodyLimit:
@@ -188,12 +209,14 @@ def create_app(settings=None, engines=None, speakers=None):
         data = [{"id": "stt", "backend": settings.stt_backend,
                           "model": settings.stt_model, "loaded": engines.stt is not None},
                          {"id": "tts", "backend": settings.tts_backend,
-                          "model": settings.tts_model, "loaded": engines.tts is not None}]
+                          "model": (settings.elevenlabs_model if settings.tts_backend == "elevenlabs"
+                                    else settings.tts_model),
+                          "loaded": engines.tts is not None or settings.tts_backend == "elevenlabs"}]
         if speakers is not None:
             data.append({"id": "speaker", "backend": "resemblyzer-cpu",
                          "model": "resemblyzer-0.1.4", "loaded": speakers.loaded})
         return {"data": data, "capabilities": {"speech_stream": {
-            "enabled": settings.streaming_enabled and settings.tts_backend == "kokoro",
+            "enabled": settings.streaming_enabled and settings.tts_backend in STREAMING_BACKENDS,
             "version": 1, "path": "/v1/audio/speech/stream",
             "format": "pcm_s16le", "rate": 24000, "channels": 1}}}
 

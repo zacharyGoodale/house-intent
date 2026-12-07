@@ -45,7 +45,7 @@ def register_streaming(app, settings, engines, executor, acquire, release):
         if not valid or ws.headers.get("origin") is not None or ws.query_params:
             await ws.close(code=1008)
             return
-        if not settings.streaming_enabled or settings.tts_backend != "kokoro":
+        if not settings.streaming_enabled or settings.tts_backend not in {"kokoro", "elevenlabs"}:
             await ws.close(code=1008)
             return
         if not acquire():

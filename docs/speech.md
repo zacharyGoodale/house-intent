@@ -51,15 +51,30 @@ Generate one key per client with `openssl rand -hex 32` and put them in `SPEECH_
 | --- | --- | --- |
 | `SPEECH_STT_BACKEND` | `parakeet` | `parakeet` or `whisper` |
 | `SPEECH_STT_MODEL` | `mlx-community/parakeet-tdt-0.6b-v3` | Hugging Face ID or local path. For Whisper, try `mlx-community/whisper-large-v3-turbo`. |
-| `SPEECH_TTS_BACKEND` | `kokoro` | `kokoro` or `chatterbox` |
+| `SPEECH_TTS_BACKEND` | `kokoro` | `kokoro`, `chatterbox` or `elevenlabs` (cloud voice, see below) |
 | `SPEECH_TTS_MODEL` | `mlx-community/Kokoro-82M-bf16` | For Chatterbox, `mlx-community/chatterbox-multilingual-v3` |
 | `SPEECH_TTS_VOICE` | `af_heart` | Kokoro preset, such as `af_bella`, `am_adam` or `bf_emma` |
 | `SPEECH_REFERENCE_AUDIO` | none | Chatterbox only: absolute path to a short, clean WAV of a voice you are allowed to use |
-| `SPEECH_STREAMING_ENABLED` | `false` | Streamed replies (Kokoro only) |
+| `SPEECH_STREAMING_ENABLED` | `false` | Streamed replies (Kokoro or ElevenLabs) |
 | `SPEECH_SPEAKER_PROFILES` | none | Enables [speaker identification](speech-speakers.md) |
 | `SPEECH_CAPTURE_AUDIO` | `false` | Saves accepted commands for later speaker enrollment |
 
 Parakeet is a good default for short English commands. Try Whisper if you speak another language, or if your own recordings show it recognizes your household better. Compare the two on 20 to 50 real commands from your own microphones.
+
+### ElevenLabs voice with local fallback
+
+Set `SPEECH_TTS_BACKEND=elevenlabs` to speak replies with an [ElevenLabs](https://elevenlabs.io) voice while speech-to-text and speaker ID stay local. The service asks ElevenLabs for raw 24 kHz PCM, the same format Kokoro produces, so Home Assistant needs no changes and streamed replies keep working.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SPEECH_ELEVENLABS_API_KEY` | none | Required. Keep `speech.env` readable only by you (`chmod 600`). |
+| `SPEECH_ELEVENLABS_VOICE_ID` | none | Required. The voice ID from the ElevenLabs voice library. |
+| `SPEECH_ELEVENLABS_MODEL` | `eleven_flash_v2_5` | Flash is the low-latency model; any ElevenLabs model ID works. |
+| `SPEECH_ELEVENLABS_TIMEOUT` | `3.0` | Seconds to wait to connect, and for each piece of audio. |
+
+If ElevenLabs fails before any audio plays (no internet, a bad key, an exhausted quota or a slow response), that reply is spoken by the local Kokoro model using `SPEECH_TTS_VOICE` instead, and the service logs a warning. A reply that fails after audio has started is stopped rather than finished in a different voice. Reply text is sent to ElevenLabs; transcription and speaker ID never leave the machine.
+
+After changing the voice, run the Home Assistant action `tts.clear_cache`: the integration's short acknowledgements ("Working on it.") are cached by Home Assistant and would otherwise keep the old voice.
 
 ### 3. Start and smoke-test
 
