@@ -140,12 +140,12 @@ claude mcp add --transport http house \
       <ol>
         <li>In OpenAI's <a href="https://platform.openai.com/settings/organization/tunnels" target="_blank" rel="noopener noreferrer">Tunnels management</a>, create a tunnel and note its ID (<code>tunnel_...</code>). Then create a <a href="https://platform.openai.com/settings/organization/api-keys" target="_blank" rel="noopener noreferrer">runtime API key</a>. The key's owner needs the Tunnels Read and Use permissions. Do not give the long-running daemon an admin key.</li>
         <li>Install the <code>tunnel-client</code> binary to <code>~/.local/bin/tunnel-client</code>.</li>
-        <li>Put both values in <code>~/.config/tunnel-client/env</code>, then run <code>chmod 600</code> on it:
+        <li>Create the env file readable only by you with <code>install -m 600 /dev/null ~/.config/tunnel-client/env</code>, then put both values in it:
           <pre><code>CONTROL_PLANE_TUNNEL_ID=tunnel_...
 CONTROL_PLANE_API_KEY=&lt;runtime-api-key&gt;</code></pre>
         </li>
         <li>Write the MCP key as a ready-made header to a private file:
-          <pre><code>umask 077; printf 'Bearer %s\n' "$HOUSE_INTENT_MCP_KEY" &gt; ~/.config/house-intent/chatgpt-mcp-auth</code></pre>
+          <pre><code>(umask 077; printf 'Bearer %s' "$HOUSE_INTENT_MCP_KEY" &gt; ~/.config/house-intent/chatgpt-mcp-auth)</code></pre>
         </li>
         <li>Create <code>~/.config/tunnel-client/house.yaml</code>. It references the secrets and does not contain them:
           <pre><code>control_plane:
@@ -185,7 +185,7 @@ sudo loginctl enable-linger "$USER"
 curl -s http://127.0.0.1:8781/readyz   # should return ready</code></pre>
           A user unit cannot wait for the system's <code>network-online.target</code>, so <code>Restart=always</code> with no start limit keeps retrying until the network and the bridge are up. Logs are in <code>journalctl --user -u tunnel-client-house</code>.
         </li>
-        <li>In <a href="https://chatgpt.com/#settings/Connectors" target="_blank" rel="noopener noreferrer">ChatGPT connector settings</a>, add a connector that uses the tunnel. ChatGPT then sees the same <code>ask_house</code> and <code>list_devices</code> tools.</li>
+        <li>With developer mode on in ChatGPT, open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Plugins</a>, select <strong>+</strong>, then <strong>Add custom MCP server</strong>, and choose <strong>Tunnel</strong> under <strong>Connection</strong>. Select the tunnel and set authentication to <strong>None</strong>, because the tunnel adds the bearer header. Then select <strong>Create as a plugin</strong>. ChatGPT then sees the same <code>ask_house</code> and <code>list_devices</code> tools. ChatGPT lists the tunnel only if it is associated with your ChatGPT workspace in Tunnels management, not only with the Platform organization.</li>
       </ol>
       <p>The tunnel acts as the Home Assistant user who owns the MCP key, so anything that user can do by voice, ChatGPT can also do. The same safety policy and confirmations apply. To revoke access, stop the service, or delete the tunnel or the runtime key in the OpenAI dashboard.</p>
 
