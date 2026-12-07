@@ -46,6 +46,7 @@
           <li><a href="#choose-speech">Choose where speech runs</a></li>
           <li><a href="#other-providers">Cloud or Wyoming speech</a></li>
           <li><a href="#bundled-speech">Bundled local speech (Mac)</a></li>
+          <li><a href="#elevenlabs">ElevenLabs cloud voice</a></li>
           <li><a href="#assist-pipeline">Wire up the Assist pipeline</a></li>
           <li><a href="#speaker-id">Speaker identification</a></li>
           <li><a href="#custom-server">Bring your own speech server</a></li>
@@ -110,6 +111,12 @@
               <td>Second machine to maintain</td>
             </tr>
             <tr>
+              <td><strong>Bundled speech + ElevenLabs voice</strong></td>
+              <td>Bundled service on a Mac for STT and speaker ID; replies spoken by ElevenLabs Flash in the cloud</td>
+              <td>A premium voice while keeping transcription local, with streaming</td>
+              <td>Reply text leaves your network; paid beyond the free tier; local Kokoro covers outages</td>
+            </tr>
+            <tr>
               <td><strong>Custom server</strong></td>
               <td>Any host implementing the <a href="#custom-server">v1 speech HTTP/WS contract</a> (such as a Linux GPU box)</td>
               <td>Custom models or non-Apple hardware with full streaming and speaker ID</td>
@@ -133,7 +140,7 @@
       <p>The repository includes <code>house-intent-speech</code>, an MLX-based local STT and TTS service for Apple Silicon Macs (M1 or later):</p>
       <ul>
         <li><strong>STT:</strong> Parakeet TDT 0.6B v3 (<code>parakeet-mlx</code>) by default, or Whisper (<code>mlx-whisper</code>).</li>
-        <li><strong>TTS:</strong> Kokoro 82M (<code>mlx-audio</code>, preset voice <code>af_heart</code>) by default, or Chatterbox with a reference voice WAV.</li>
+        <li><strong>TTS:</strong> Kokoro 82M (<code>mlx-audio</code>, preset voice <code>af_heart</code>) by default, Chatterbox with a reference voice WAV, or an <a href="#elevenlabs">ElevenLabs cloud voice</a> with Kokoro as the fallback.</li>
       </ul>
 
       <h3>1. Install on Apple Silicon</h3>
@@ -177,7 +184,7 @@ chmod 600 ~/.config/house-intent/speech.env</code></pre>
             <tr>
               <td><code>SPEECH_TTS_BACKEND</code></td>
               <td><code>kokoro</code></td>
-              <td><code>kokoro</code> or <code>chatterbox</code>.</td>
+              <td><code>kokoro</code>, <code>chatterbox</code>, or <code>elevenlabs</code> (see <a href="#elevenlabs">ElevenLabs cloud voice</a>).</td>
             </tr>
             <tr>
               <td><code>SPEECH_TTS_MODEL</code></td>
@@ -187,7 +194,7 @@ chmod 600 ~/.config/house-intent/speech.env</code></pre>
             <tr>
               <td><code>SPEECH_TTS_VOICE</code></td>
               <td><code>af_heart</code></td>
-              <td>Kokoro preset voice (such as <code>af_bella</code>, <code>am_adam</code>, <code>bf_emma</code>).</td>
+              <td>Kokoro preset voice (such as <code>af_bella</code>, <code>am_adam</code>, <code>bm_daniel</code>). With ElevenLabs, this is the fallback voice.</td>
             </tr>
             <tr>
               <td><code>SPEECH_REFERENCE_AUDIO</code></td>
@@ -197,7 +204,7 @@ chmod 600 ~/.config/house-intent/speech.env</code></pre>
             <tr>
               <td><code>SPEECH_STREAMING_ENABLED</code></td>
               <td><code>false</code></td>
-              <td>Enable WebSocket phrase streaming (Kokoro only).</td>
+              <td>Enable WebSocket phrase streaming (Kokoro or ElevenLabs).</td>
             </tr>
             <tr>
               <td><code>SPEECH_SPEAKER_PROFILES</code></td>
@@ -261,6 +268,55 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.house-intent.speech.
       </ul>
       <p>If you previously added House Intent with the speech fields left empty, remove and re-add the House Intent integration entry with these fields filled in so Home Assistant creates the <strong>House Intent speech-to-text</strong> and <strong>House Intent text-to-speech</strong> entities.</p>
 
+      <h2 id="elevenlabs">Optional: ElevenLabs cloud voice</h2>
+      <p>The bundled service can speak replies with an <a href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">ElevenLabs</a> voice while speech-to-text and speaker identification stay on your Mac. It requests raw 24 kHz PCM from ElevenLabs, the same format Kokoro produces, so nothing changes in Home Assistant and streamed replies keep working.</p>
+      <p>Add these lines to <code>~/.config/house-intent/speech.env</code> (keep the file <code>chmod 600</code>) and restart <code>house-intent-speech</code>:</p>
+      <pre><code>SPEECH_TTS_BACKEND=elevenlabs
+SPEECH_ELEVENLABS_API_KEY=&lt;your ElevenLabs API key&gt;
+SPEECH_ELEVENLABS_VOICE_ID=&lt;voice ID from the ElevenLabs voice library&gt;
+# Optional
+SPEECH_ELEVENLABS_MODEL=eleven_flash_v2_5
+SPEECH_ELEVENLABS_TIMEOUT=3.0
+SPEECH_TTS_VOICE=bm_daniel   # local fallback voice</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th>Default</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>SPEECH_ELEVENLABS_API_KEY</code></td>
+              <td>Required</td>
+              <td>ElevenLabs API key. The free plan works for trying it out.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_ELEVENLABS_VOICE_ID</code></td>
+              <td>Required</td>
+              <td>Voice ID from the ElevenLabs voice library.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_ELEVENLABS_MODEL</code></td>
+              <td><code>eleven_flash_v2_5</code></td>
+              <td>Flash is the low-latency model (about 0.5 credits per character). Any ElevenLabs model ID works.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_ELEVENLABS_TIMEOUT</code></td>
+              <td><code>3.0</code></td>
+              <td>Seconds to wait to connect, and for each piece of audio, before falling back.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Fallback:</strong> if ElevenLabs fails before any audio plays (no internet, a bad key, an exhausted quota, or a slow response), that reply is spoken by local Kokoro with <code>SPEECH_TTS_VOICE</code>, and the service logs a warning. A reply that fails after audio has started is stopped rather than finished in a different voice.</p>
+      <p><strong>Privacy:</strong> reply text is sent to ElevenLabs. Recordings, transcription, and speaker identification never leave the machine.</p>
+      <div class="doc-note">
+        <p><strong>After changing voices,</strong> run the Home Assistant action <code>tts.clear_cache</code>. The integration's short acknowledgements ("On it.", "One moment.") are cached by Home Assistant and would otherwise keep the old voice.</p>
+      </div>
+
       <h2 id="assist-pipeline">Wire up the Assist pipeline</h2>
       <p>Once the House Intent integration is added in Home Assistant:</p>
       <ol>
@@ -272,7 +328,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.house-intent.speech.
       </ol>
 
       <h3>Enabling streamed replies (optional)</h3>
-      <p>To start speaking the first sentence while longer answers are still generating (Kokoro only):</p>
+      <p>To start speaking the first sentence while longer answers are still generating (Kokoro or ElevenLabs):</p>
       <ol>
         <li>Set <code>SPEECH_STREAMING_ENABLED=true</code> in <code>~/.config/house-intent/speech.env</code> and restart <code>house-intent-speech</code>.</li>
         <li>In Home Assistant, open <strong>Settings &gt; Devices &amp; services &gt; House Intent &gt; Configure</strong> and enable <strong>Enable experimental streaming</strong>.</li>
