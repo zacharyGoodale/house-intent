@@ -31,7 +31,7 @@ jobs:
       - name: Cache-bust static assets
         run: |
           SHORT_SHA="${GITHUB_SHA::8}"
-          sed -i "s|href=\"./styles.css\"|href=\"./styles.css?v=${SHORT_SHA}\"|g; s|src=\"./app.js\"|src=\"./app.js?v=${SHORT_SHA}\"|g" docs/index.html
+          find docs -name '*.html' -exec sed -i -E "s#(href|src)=\"([^\"]*/)?(styles\.css|app\.js|docs\.css|docs\.js)\"#\1=\"\2\3?v=${SHORT_SHA}\"#g" {} +
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

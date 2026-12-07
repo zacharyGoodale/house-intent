@@ -641,6 +641,12 @@ a {
   gap: 16px;
 }
 
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
 .site-footer a {
   color: var(--text-secondary);
   transition: color 150ms ease;
@@ -757,7 +763,12 @@ a {
     width: calc(100% - 32px);
   }
 
+  .nav-inner {
+    gap: 12px;
+  }
+
   .nav-links {
-    gap: 18px;
+    gap: 12px;
+    font-size: 0.8rem;
   }
 }

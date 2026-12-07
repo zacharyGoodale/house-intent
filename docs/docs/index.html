@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Getting Started | House Intent Docs</title>
+  <meta name="description" content="Install House Intent, try the local demo, and connect it to Home Assistant, voice satellites, and MCP agents." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="./docs.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="../" class="brand">House Intent</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../#routing">Routing</a>
+        <a href="../#mcp">MCP</a>
+        <a href="../#speech">Speech</a>
+        <a href="./" aria-current="page">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation">
+      <nav class="docs-nav-group">
+        <p class="docs-nav-label">Guides</p>
+        <ul class="docs-nav-list">
+          <li><a href="./" aria-current="page">Getting started</a></li>
+          <li><a href="./home-assistant/">Home Assistant</a></li>
+          <li><a href="./voice-pipeline/">Voice pipeline</a></li>
+          <li><a href="./mcp/">MCP setup</a></li>
+          <li><a href="./configuration/">Configuration</a></li>
+        </ul>
+      </nav>
+      <nav class="docs-nav-group docs-toc" aria-label="On this page">
+        <p class="docs-nav-label">On this page</p>
+        <ul class="docs-nav-list">
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#prerequisites">Prerequisites</a></li>
+          <li><a href="#try-the-demo">Try the demo</a></li>
+          <li><a href="#setup-path">Connect your home</a></li>
+          <li><a href="#cli-reference">CLI quick reference</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <article class="docs-content">
+      <h1>Getting started</h1>
+      <p class="docs-lead">House Intent is a voice-command router for Home Assistant. It turns a transcript into a guarded Home Assistant service call, a confirmation chime, or a spoken answer.</p>
+
+      <h2 id="how-it-works">How it works</h2>
+      <p>A typical voice turn flows through this pipeline (text and MCP turns skip speech-to-text and text-to-speech):</p>
+      <pre><code>Voice satellite or HA app
+  -&gt; Speech-to-text (local or cloud)
+  -&gt; House Intent bridge (Jev router + safety guard + optional Hermes / OpenAI)
+  -&gt; Home Assistant service call (when acting)
+  -&gt; Text-to-speech or chime reply</code></pre>
+      <ul>
+        <li><strong>Fast Jev routing:</strong> Normal commands use a single Jev (TypeSafe System One) classification pass followed by deterministic target resolution against your live Home Assistant areas, floors, and Assist-exposed entities (catalogs over 60 targets may issue one overflow retry).</li>
+        <li><strong>Guarded execution:</strong> Before any service call runs, the policy and safety layer checks confidence thresholds, requires higher confidence or confirmation on configured high-stakes actions, and blocks security-sensitive entities such as locks, alarms, and garage doors.</li>
+        <li><strong>Cascaded fallback:</strong> Open-ended questions escalate to an optional conversational backend (Hermes or OpenAI). Everyday home commands stay fast without calling a large LLM.</li>
+        <li><strong>Zero required config:</strong> House Intent reads rooms, floors, names, and aliases directly from Home Assistant. TOML files are only needed for overrides.</li>
+      </ul>
+
+      <h2 id="prerequisites">Prerequisites</h2>
+      <ul>
+        <li><strong>Python 3.12 or newer</strong> and <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener noreferrer">uv</a>.</li>
+        <li><strong>TypeSafe API key</strong> (<code>TYPESAFE_API_KEY</code>) for Jev classification.</li>
+        <li><strong>Home Assistant</strong> (only required when connecting a real home; unit tests run fully offline with fake clients, and the CLI demo uses StubHA in memory while still calling the TypeSafe Jev API).</li>
+        <li><strong>Optional:</strong> An OpenAI API key (<code>OPENAI_API_KEY</code>) or a Hermes endpoint for open-ended questions, and an Apple Silicon Mac if you want to run the bundled local speech service.</li>
+      </ul>
+
+      <h2 id="try-the-demo">Try the demo</h2>
+      <p>Clone the repository and run the unit tests first. The default test suite uses the fictional demo home in <code>demo/</code> with fake clients and needs no API keys:</p>
+      <pre><code>git clone https://github.com/zacharyGoodale/house-intent.git
+cd house-intent
+uv sync --locked
+uv run pytest</code></pre>
+
+      <p>Set <code>TYPESAFE_API_KEY</code> in your shell to try routing against the in-memory demo home (StubHA):</p>
+      <pre><code>export TYPESAFE_API_KEY="your-typesafe-key"
+
+uv run house-intent ask "turn on the living room lights" --area living_room --no-llm
+uv run house-intent ask "what's on my calendar today" --person riley --no-llm
+uv run house-intent tui --ha stub --area living_room --no-llm</code></pre>
+
+      <p><code>--no-llm</code> disables the optional conversational backends while still calling Jev for intent routing. You can also test overlays and custom state fixtures against StubHA:</p>
+      <pre><code>uv run house-intent ask "turn on the desk lamp" --overlay office_room --no-llm
+uv run python eval/validate_golden.py
+uv run house-intent eval --no-llm --limit 20</code></pre>
+
+      <h2 id="setup-path">Connect your home</h2>
+      <p>Once the local demo works, follow these guides in order to wire up your real Home Assistant instance:</p>
+      <ul class="docs-index-list">
+        <li>
+          <a href="./home-assistant/">
+            <span class="docs-index-title">1. Home Assistant and voice bridge</span>
+            <span class="docs-index-desc">Expose devices to Assist, run the authenticated HTTPS bridge, install the custom component, and authorize voice satellites.</span>
+          </a>
+        </li>
+        <li>
+          <a href="./voice-pipeline/">
+            <span class="docs-index-title">2. Voice pipeline and hardware</span>
+            <span class="docs-index-desc">Pick a voice satellite (such as Home Assistant Voice Preview Edition), choose local or cloud STT/TTS, and wire up Assist.</span>
+          </a>
+        </li>
+        <li>
+          <a href="./mcp/">
+            <span class="docs-index-title">3. MCP setup for AI agents</span>
+            <span class="docs-index-desc">Connect Claude Code or another MCP client over Tailscale so agents control your home through the same safety policy.</span>
+          </a>
+        </li>
+        <li>
+          <a href="./configuration/">
+            <span class="docs-index-title">4. Configuration, backends, and data</span>
+            <span class="docs-index-desc">Optional TOML overrides for aliases, safety rules, household members, Hermes handoffs, and local memory management.</span>
+          </a>
+        </li>
+      </ul>
+
+      <h2 id="cli-reference">CLI quick reference</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Command</th>
+              <th>What it does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>house-intent ask "&lt;text&gt;"</code></td>
+              <td>Run one utterance against StubHA by default. Pass <code>--ha real</code> for live Home Assistant (requires <code>HOUSE_INTENT_ALLOW_REAL=1</code>, <code>HA_URL</code>, and <code>HA_TOKEN</code>), <code>--area</code> for room context, <code>--person</code> for speaker profile, <code>--memory</code> to persist StubHA memory, or <code>--json</code> for structured output.</td>
+            </tr>
+            <tr>
+              <td><code>house-intent tui</code></td>
+              <td>Interactive terminal session. Targets real HA by default; pass <code>--live</code> to load <code>~/.config/house-intent/service.env</code> and <code>users.json</code>, or <code>--ha stub</code> for the demo home.</td>
+            </tr>
+            <tr>
+              <td><code>house-intent memory list</code></td>
+              <td>List persisted household and personal memory facts. Pass <code>--person &lt;id&gt;</code> to filter, or run <code>house-intent memory forget &lt;id&gt;</code> to delete one.</td>
+            </tr>
+            <tr>
+              <td><code>house-intent eval</code></td>
+              <td>Run the golden evaluation set against StubHA and write reports to <code>eval/runs/</code>. Pass <code>--no-llm</code> to skip OpenAI (otherwise requires <code>OPENAI_API_KEY</code>).</td>
+            </tr>
+            <tr>
+              <td><code>house-intent-server --users-file &lt;path&gt;</code></td>
+              <td>Run the authenticated HTTP bridge (port <code>8766</code>) and optional MCP endpoint (port <code>8767</code>) on loopback. Reads bridge env vars from the process environment.</td>
+            </tr>
+            <tr>
+              <td><code>house-intent-speech</code></td>
+              <td>Run the optional local STT/TTS speech service on loopback (port <code>8765</code>). Requires <code>--extra speech-mac</code> and <code>SPEECH_API_KEYS</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="docs-pager" aria-label="Pagination">
+        <a href="./home-assistant/" class="docs-pager-next">
+          <span class="docs-pager-dir">Next</span>
+          <span class="docs-pager-title">Home Assistant →</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>House Intent</span>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="./">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./docs.js"></script>
+</body>
+</html>

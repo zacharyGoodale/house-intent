@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Assistant Setup | House Intent Docs</title>
+  <meta name="description" content="Connect House Intent to Home Assistant: expose devices, deploy the HTTPS voice bridge, install the custom component, and authorize voice satellites." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles.css" />
+  <link rel="stylesheet" href="../docs.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="../../" class="brand">House Intent</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../#routing">Routing</a>
+        <a href="../../#mcp">MCP</a>
+        <a href="../../#speech">Speech</a>
+        <a href="../" aria-current="page">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation">
+      <nav class="docs-nav-group">
+        <p class="docs-nav-label">Guides</p>
+        <ul class="docs-nav-list">
+          <li><a href="../">Getting started</a></li>
+          <li><a href="./" aria-current="page">Home Assistant</a></li>
+          <li><a href="../voice-pipeline/">Voice pipeline</a></li>
+          <li><a href="../mcp/">MCP setup</a></li>
+          <li><a href="../configuration/">Configuration</a></li>
+        </ul>
+      </nav>
+      <nav class="docs-nav-group docs-toc" aria-label="On this page">
+        <p class="docs-nav-label">On this page</p>
+        <ul class="docs-nav-list">
+          <li><a href="#prepare-ha">1. Prepare Home Assistant</a></li>
+          <li><a href="#run-the-bridge">2. Run the voice bridge</a></li>
+          <li><a href="#install-component">3. Install the custom component</a></li>
+          <li><a href="#authorize-satellites">4. Authorize voice satellites</a></li>
+          <li><a href="#direct-cli">Direct CLI against real HA</a></li>
+          <li><a href="#troubleshooting">Troubleshooting</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <article class="docs-content">
+      <h1>Home Assistant setup</h1>
+      <p class="docs-lead">Connect House Intent to your real Home Assistant instance using the authenticated HTTP bridge and the custom component.</p>
+
+      <h2 id="prepare-ha">1. Prepare Home Assistant</h2>
+      <p>House Intent discovers your home directly from Home Assistant's registries. Before installing the bridge:</p>
+      <ol>
+        <li><strong>Organize areas and floors:</strong> Put devices into Home Assistant Areas (rooms) and group areas onto Floors. Floor names and aliases work automatically for whole-floor commands such as "turn off the upstairs lights".</li>
+        <li><strong>Expose devices to Assist:</strong> Go to <strong>Settings &gt; Voice assistants &gt; Expose</strong> and expose the entities you want voice to control. Newly exposed entities are picked up automatically when the registry changes.</li>
+        <li><strong>Create a long-lived access token:</strong> Open your Home Assistant user profile (bottom-left sidebar) &gt; <strong>Security</strong> &gt; <strong>Long-lived access tokens</strong> &gt; <strong>Create token</strong>. Save the token for the bridge config below.</li>
+        <li><strong>Find your Home Assistant user ID:</strong> Go to <strong>Settings &gt; People &gt; Users</strong>, click your user, and copy the 32-character ID.</li>
+      </ol>
+      <div class="doc-note">
+        <p><strong>Zero config files required:</strong> You do not need to write any TOML files to get started. Add optional overrides later in <code>~/.config/house-intent/config/</code> (see <a href="../configuration/">Configuration</a>).</p>
+      </div>
+
+      <h2 id="run-the-bridge">2. Run the voice bridge</h2>
+      <p>The custom component inside Home Assistant is a thin TLS-only client. All routing, safety checks, and HA API calls happen in <code>house-intent-server</code>, which runs on loopback behind a TLS reverse proxy.</p>
+
+      <h3>Prepare credentials and user mapping</h3>
+      <p>Create <code>~/.config/house-intent/</code> and copy the example files from <code>deploy/</code>:</p>
+      <pre><code>mkdir -p ~/.config/house-intent/config
+cp deploy/service.env.example ~/.config/house-intent/service.env
+cp deploy/users.json.example ~/.config/house-intent/users.json
+chmod 700 ~/.config/house-intent
+chmod 600 ~/.config/house-intent/service.env ~/.config/house-intent/users.json</code></pre>
+
+      <p>Generate a bridge key of at least 32 characters with <code>openssl rand -hex 32</code> and fill in <code>~/.config/house-intent/service.env</code>:</p>
+      <pre><code>HA_URL=http://127.0.0.1:8123
+HOUSE_INTENT_BRIDGE_KEY=&lt;your-generated-32+-char-key&gt;
+HA_TOKEN_LOCAL_USER=&lt;your-ha-long-lived-access-token&gt;
+TYPESAFE_API_KEY=&lt;your-typesafe-api-key&gt;
+OPENAI_API_KEY=&lt;optional-openai-key&gt;
+HOUSE_INTENT_FALLBACK=luna</code></pre>
+
+      <div class="doc-note">
+        <p><strong>HA_URL transport rules:</strong> The bridge requires <code>https://</code> for <code>HA_URL</code>, except <code>http://</code> is permitted on loopback (<code>127.0.0.1</code>, <code>::1</code>, or <code>localhost</code>). If Home Assistant uses a private CA certificate over HTTPS, set <code>HA_CA_FILE=/path/to/ca.crt</code> in <code>service.env</code>.</p>
+        <p><strong>Remove all <code>REPLACE_WITH</code> placeholders:</strong> The systemd installer rejects <code>service.env</code> and <code>users.json</code> if any <code>REPLACE_WITH</code> string remains anywhere in either file, including the commented MCP example line or an unused <code>OPENAI_API_KEY</code> line.</p>
+      </div>
+
+      <p>Edit <code>~/.config/house-intent/users.json</code> to map your Home Assistant user ID to the token variable in <code>service.env</code>:</p>
+      <pre><code>{
+  "&lt;your-ha-user-id&gt;": {
+    "token_env": "HA_TOKEN_LOCAL_USER"
+  }
+}</code></pre>
+
+      <p>Each user entry in <code>users.json</code> supports these keys:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Required</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>token_env</code></td>
+              <td>Yes</td>
+              <td>Name of the environment variable holding that user's HA token. At startup the bridge verifies the token belongs to the exact HA user ID key.</td>
+            </tr>
+            <tr>
+              <td><code>person</code></td>
+              <td>No</td>
+              <td>Person ID from <code>people.toml</code> used as the default speaker profile for authenticated HA app/web turns and MCP calls.</td>
+            </tr>
+            <tr>
+              <td><code>allow_hermes</code></td>
+              <td>No</td>
+              <td>Set to <code>true</code> when running the bridge with Hermes (<code>--fallback hermes</code>, or <code>HOUSE_INTENT_FALLBACK=hermes</code> under systemd). Because Hermes tools do not inherit caller permissions, the bridge requires both <code>"allow_hermes": true</code> and an HA administrator token.</td>
+            </tr>
+            <tr>
+              <td><code>mcp_key_env</code></td>
+              <td>No</td>
+              <td>Environment variable holding a separate 32+ character bearer key to enable the <a href="../mcp/">MCP endpoint</a> for this user.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Option A: Same-host Linux systemd installer</h3>
+      <p>When Home Assistant and House Intent run on the same Linux host (with HA on the host or Docker host networking), install dependencies in the repo checkout, make sure Home Assistant is already running at <code>HA_URL</code>, and ensure <a href="https://caddyserver.com" target="_blank" rel="noopener noreferrer">Caddy</a> is on root's <code>PATH</code>:</p>
+      <pre><code>uv sync --locked
+sudo bash deploy/install-system-service.sh --user &lt;account&gt; --repo-dir /absolute/path/to/house-intent</code></pre>
+      <p>The installer validates your env and user files, writes <code>/etc/house-intent/Caddyfile</code> (terminating TLS at <code>https://127.0.0.1:8444</code> and proxying to <code>127.0.0.1:8766</code>), enables <code>house-intent.service</code> and <code>house-intent-proxy.service</code>, and waits for the bridge to verify tokens against Home Assistant.</p>
+      <p>At the end, it prints the Caddy root CA path:</p>
+      <pre><code>/var/lib/house-intent-proxy/caddy/pki/authorities/local/root.crt</code></pre>
+      <p>Copy only that public <code>root.crt</code> file into your Home Assistant config directory, for example <code>/config/certs/jev-root.crt</code>. Keep the CA private key out of Home Assistant.</p>
+
+      <h3>Option B: Manual or separate-host deployment</h3>
+      <p><code>house-intent-server</code> reads bridge settings from the process environment (it does not load <code>service.env</code> itself). Export your env file first, then run the bridge on loopback behind your own TLS reverse proxy (Caddy, nginx, or Tailscale):</p>
+      <pre><code>set -a
+source ~/.config/house-intent/service.env
+set +a
+
+uv run house-intent-server \
+  --users-file ~/.config/house-intent/users.json \
+  --config-dir ~/.config/house-intent/config \
+  --port 8766 \
+  --fallback luna</code></pre>
+      <p>Pass <code>--fallback hermes</code> explicitly if you want Hermes in a manual run (<code>HOUSE_INTENT_FALLBACK</code> is only wired by the systemd unit and <code>tui --live</code>). Always terminate TLS before accepting traffic from another machine, and restrict source IPs to your Home Assistant host.</p>
+
+      <h2 id="install-component">3. Install the custom component</h2>
+      <ol>
+        <li>Copy <code>custom_components/house_intent</code> from this repository into your Home Assistant <code>/config/custom_components/house_intent</code> directory.</li>
+        <li>Restart Home Assistant.</li>
+        <li>Open <strong>Settings &gt; Devices &amp; services &gt; Add integration</strong> and search for <strong>House Intent</strong>.</li>
+        <li>Fill in the connection form:</li>
+      </ol>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>House Intent bridge URL</td>
+              <td>HTTPS URL of the bridge proxy, e.g. <code>https://127.0.0.1:8444</code> on the same host.</td>
+            </tr>
+            <tr>
+              <td>Bridge API key</td>
+              <td>Matches <code>HOUSE_INTENT_BRIDGE_KEY</code> (at least 32 characters).</td>
+            </tr>
+            <tr>
+              <td>Bridge CA certificate file</td>
+              <td>Path to <code>root.crt</code> <em>inside</em> the Home Assistant container, e.g. <code>/config/certs/jev-root.crt</code>. Leave blank only if the endpoint uses a publicly trusted certificate.</td>
+            </tr>
+            <tr>
+              <td>Speech service URL / key / CA</td>
+              <td>Optional. Leave all three empty to use Home Assistant Cloud, Wyoming, or another Assist speech provider. Fill them in only if running the <a href="../voice-pipeline/#bundled-speech">bundled speech service</a> or a custom v1 speech server.</td>
+            </tr>
+            <tr>
+              <td>Enable experimental streaming</td>
+              <td>Optional. Requires both the bridge and a compatible speech service with <code>SPEECH_STREAMING_ENABLED=true</code>. Can also be toggled later under the integration's <strong>Configure</strong> button without re-entering credentials.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Once set up, the integration creates the <strong>Jev</strong> conversation agent, plus <code>sensor.house_intent_next_alarm</code>, <code>sensor.house_intent_next_timer</code>, and the <code>house_intent.manage_schedule</code> service. If you configured a speech service URL, it also creates <strong>House Intent speech-to-text</strong> and <strong>House Intent text-to-speech</strong>.</p>
+      <p>To test right away in the Home Assistant web UI or Companion app: open <strong>Settings &gt; Voice assistants</strong>, create or edit an assistant and set its <strong>Conversation agent</strong> to <strong>Jev</strong>, then open Assist, pick that assistant, and send a command like "turn on the living room lights".</p>
+
+      <h2 id="authorize-satellites">4. Authorize voice satellites</h2>
+      <p>Commands from the Home Assistant web UI or mobile app automatically carry your signed-in HA user ID. Physical voice satellites (such as the Home Assistant Voice Preview Edition) do not carry a user ID, and the integration denies unauthorized satellites by default.</p>
+      <p>To authorize your satellites, create <code>/config/house_intent_satellites.json</code> inside Home Assistant's config directory mapping each satellite's Home Assistant <code>device_id</code> to an HA <code>user_id</code> that is listed in <code>users.json</code>:</p>
+      <pre><code>{
+  "&lt;satellite-ha-device-id&gt;": "&lt;your-ha-user-id&gt;"
+}</code></pre>
+      <ol>
+        <li><strong>Find the satellite's device ID:</strong> In Home Assistant, go to <strong>Settings &gt; Devices &amp; services &gt; Devices</strong>, click your voice satellite, and copy the ID from the end of the browser URL (<code>/config/devices/device/&lt;device_id&gt;</code>).</li>
+        <li><strong>Assign the satellite to an Area:</strong> On that same device page, set its <strong>Area</strong> (for example, <code>Living Room</code> or <code>Kitchen</code>). House Intent reads this area on every turn so commands like "dim the lights" target the room you are standing in.</li>
+        <li><strong>Reload the integration:</strong> Go to <strong>Settings &gt; Devices &amp; services &gt; House Intent</strong> and click <strong>Reload</strong> so it loads <code>house_intent_satellites.json</code>.</li>
+      </ol>
+      <div class="doc-note">
+        <p>Satellite authorization grants Home Assistant API permissions for that device, not a personal speaker identity. If you want person-aware commands like "what's on my calendar" from a satellite, enable <a href="../voice-pipeline/#speaker-id">speaker identification</a> in the speech service.</p>
+      </div>
+
+      <h2 id="direct-cli">Direct CLI against real HA</h2>
+      <p>To test routing directly from your terminal against your live Home Assistant instance without going through the bridge:</p>
+      <pre><code>export HA_URL="http://127.0.0.1:8123"
+export HA_TOKEN="&lt;your-ha-long-lived-access-token&gt;"
+export HOUSE_INTENT_ALLOW_REAL=1
+export TYPESAFE_API_KEY="&lt;your-typesafe-api-key&gt;"
+
+uv run house-intent ask "what lights are on?" --ha real --no-llm</code></pre>
+      <p>If you already created <code>~/.config/house-intent/service.env</code> and <code>users.json</code>, the interactive TUI can load them directly with <code>--live</code> (if <code>users.json</code> has multiple users, pass <code>--person &lt;id&gt;</code> matching a <code>"person"</code> entry or export <code>HA_TOKEN</code>):</p>
+      <pre><code>uv run house-intent tui --live</code></pre>
+      <p>For local CLI development, you can set <code>HOUSE_INTENT_DEV_ENV=/path/to/.env</code> to load its whitelisted keys automatically (this loader is used by the <code>house-intent</code> CLI only, not <code>house-intent-server</code>). Note that direct CLI commands do not read <code>HA_CA_FILE</code>; use the system trust store or <code>SSL_CERT_FILE</code> if your <code>HA_URL</code> uses a private CA.</p>
+
+      <h2 id="troubleshooting">Troubleshooting</h2>
+      <ul>
+        <li><strong>Integration keeps retrying setup:</strong> Home Assistant could not reach the bridge (or speech) URL, received HTTP 401 from a mismatched API key, or did not trust the CA certificate. Check the Home Assistant log and test from the HA host with <code>curl --cacert /config/certs/jev-root.crt https://127.0.0.1:8444/v1/models</code> (an HTTP 401 without a key confirms TLS works and auth is enforced).</li>
+        <li><strong>"The Jev voice service is unavailable or this user is not configured.":</strong> For voice satellites, check that the satellite's <code>device_id</code> is in <code>/config/house_intent_satellites.json</code> and that you reloaded the integration. This same message also appears if the HA <code>user_id</code> is missing from <code>users.json</code> or the bridge is unreachable.</li>
+        <li><strong>Bridge fails at startup with "Mapped HA user ID does not match token owner":</strong> The user ID key in <code>users.json</code> does not match the Home Assistant account that created the token in <code>token_env</code>.</li>
+        <li><strong>Bridge refuses to start with Hermes:</strong> When <code>--fallback hermes</code> is active (or <code>HOUSE_INTENT_FALLBACK=hermes</code> under systemd), every user in <code>users.json</code> must include <code>"allow_hermes": true</code> and use an HA administrator token.</li>
+        <li><strong>Changing URLs or keys later:</strong> The integration's Configure menu only toggles streaming. To change bridge or speech URLs/keys, remove and re-add the House Intent integration entry.</li>
+      </ul>
+
+      <nav class="docs-pager" aria-label="Pagination">
+        <a href="../">
+          <span class="docs-pager-dir">Previous</span>
+          <span class="docs-pager-title">← Getting started</span>
+        </a>
+        <a href="../voice-pipeline/" class="docs-pager-next">
+          <span class="docs-pager-dir">Next</span>
+          <span class="docs-pager-title">Voice pipeline →</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>House Intent</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../docs.js"></script>
+</body>
+</html>

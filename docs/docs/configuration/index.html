@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configuration and Backends | House Intent Docs</title>
+  <meta name="description" content="Optional TOML overrides for scope, safety rules, household members, Hermes handoffs, custom device domains, conversational backends, and local memory." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles.css" />
+  <link rel="stylesheet" href="../docs.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="../../" class="brand">House Intent</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../#routing">Routing</a>
+        <a href="../../#mcp">MCP</a>
+        <a href="../../#speech">Speech</a>
+        <a href="../" aria-current="page">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation">
+      <nav class="docs-nav-group">
+        <p class="docs-nav-label">Guides</p>
+        <ul class="docs-nav-list">
+          <li><a href="../">Getting started</a></li>
+          <li><a href="../home-assistant/">Home Assistant</a></li>
+          <li><a href="../voice-pipeline/">Voice pipeline</a></li>
+          <li><a href="../mcp/">MCP setup</a></li>
+          <li><a href="./" aria-current="page">Configuration</a></li>
+        </ul>
+      </nav>
+      <nav class="docs-nav-group docs-toc" aria-label="On this page">
+        <p class="docs-nav-label">On this page</p>
+        <ul class="docs-nav-list">
+          <li><a href="#defaults">Zero-config defaults</a></li>
+          <li><a href="#config-dir">Where config lives</a></li>
+          <li><a href="#scope">scope.toml</a></li>
+          <li><a href="#safety">safety.toml</a></li>
+          <li><a href="#people">people.toml</a></li>
+          <li><a href="#house-intent-toml">house_intent.toml</a></li>
+          <li><a href="#capabilities">capabilities.toml</a></li>
+          <li><a href="#backends">Conversational backends</a></li>
+          <li><a href="#data-and-schedules">Memory, logs, and schedules</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <article class="docs-content">
+      <h1>Configuration and backends</h1>
+      <p class="docs-lead">House Intent learns your home from Home Assistant and needs no config files to run. Add TOML files only when you want extra aliases, safety additions, household profiles, custom domains, or Hermes handoffs.</p>
+
+      <h2 id="defaults">Zero-config defaults from Home Assistant</h2>
+      <ul>
+        <li><strong>Rooms:</strong> Your Home Assistant Areas and their HA aliases. Each satellite turn carries that device's Area ID so "the lights" targets the room you are in.</li>
+        <li><strong>Floors:</strong> Your Home Assistant Floors and aliases apply to every area on that floor (e.g. "turn off the upstairs lights").</li>
+        <li><strong>Devices:</strong> Every entity exposed to Assist (<strong>Settings &gt; Voice assistants &gt; Expose</strong>). Newly exposed entities appear as soon as the registry updates.</li>
+        <li><strong>Built-in device kinds:</strong> Lights, switches, automations, covers, media players, thermostats, scenes, scripts, and to-do lists, plus read-only sensors, locks, weather, sun, and people. Jev is only prompted about kinds your home actually has.</li>
+      </ul>
+
+      <h2 id="config-dir">Where config lives</h2>
+      <p>House Intent checks for a config directory in this order:</p>
+      <ol>
+        <li><code>--config-dir</code> passed to <code>house-intent-server</code></li>
+        <li>The <code>HOUSE_INTENT_CONFIG_DIR</code> environment variable</li>
+        <li><code>$XDG_CONFIG_HOME/house-intent/config/</code> (default <code>~/.config/house-intent/config/</code>), if it exists</li>
+      </ol>
+      <p>Every file inside the directory is optional, and each file only needs the keys you want to override. StubHA CLI commands (<code>ask</code> with default <code>--ha stub</code>, <code>tui --ha stub</code>, and <code>eval</code>) fall back to <code>demo/config/</code> when <code>HOUSE_INTENT_CONFIG_DIR</code> is unset. If you explicitly point <code>--config-dir</code> or <code>HOUSE_INTENT_CONFIG_DIR</code> at a path that does not exist, startup fails immediately so a typo never silently falls back to defaults. See <code>demo/config/</code> in the repository for a full worked example.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>scope.toml</code></td>
+              <td>Entity include/exclude globs, extra aliases, per-room defaults, composite presets, Music Assistant</td>
+            </tr>
+            <tr>
+              <td><code>safety.toml</code></td>
+              <td>Additions or overrides to the built-in security denylist</td>
+            </tr>
+            <tr>
+              <td><code>people.toml</code></td>
+              <td>Household members, temperature units, calendars, and privacy sharing rules</td>
+            </tr>
+            <tr>
+              <td><code>house_intent.toml</code></td>
+              <td>Jev, OpenAI (Luna), Hermes, policy thresholds, memory, logging, and custom Hermes handoffs</td>
+            </tr>
+            <tr>
+              <td><code>capabilities.toml</code></td>
+              <td>Add new Home Assistant domains or replace built-in domain rules without writing code</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="scope">scope.toml</h2>
+      <pre><code>include_exposed = true             # include every Assist-exposed entity (default)
+include = ["script.movie_night"]   # add unexposed entities (globs allowed)
+exclude = ["switch.*_child_lock", "calendar.*"]
+
+[aliases]                          # extra names; keys are entity globs or "area:&lt;area_id&gt;"
+"light.kids_bedroom_*" = ["Ava's lights"]
+"area:primary_bedroom" = ["our room", "master bedroom"]
+
+[defaults]
+list = "todo.shopping_list"        # target for "add milk to the list"
+transport_player = { primary_bedroom = "media_player.bedroom_speaker", kitchen = "media_player.kitchen" }
+high_stakes = ["switch.space_heater"]   # requires higher confidence before acting
+weather = "weather.forecast_home"  # preferred weather entity if you have several</code></pre>
+
+      <ul>
+        <li><strong>Keep <code>calendar.*</code> excluded:</strong> Calendars are read privately through <code>people.toml</code> so untrusted event titles never enter device routing prompts.</li>
+        <li><strong>Qualified scenes:</strong> Set <code>qualified_scene_platforms = ["hue"]</code> at the top of <code>scope.toml</code> if your scripts wrap integration scenes; those scenes are then offered only when the integration name is spoken ("Hue scene relax").</li>
+        <li><strong>Composite presets:</strong> Define <code>[[presets]]</code> for multi-call actions that have no Home Assistant script (see <code>demo/config/scope.toml</code>).</li>
+        <li><strong>Music Assistant:</strong> Add <code>[music]</code> with <code>integration = "music_assistant"</code> to enable free-form "play ..." requests (use <code>[music] players = { ... }</code> or <code>[defaults] speakers = [...]</code> if a speaker does not auto-pair).</li>
+      </ul>
+
+      <h2 id="safety">safety.toml</h2>
+      <p>Built-in safety rules deny <code>lock</code>, <code>alarm_control_panel</code>, and <code>button</code> domains; allow covers only when their <code>device_class</code> is in <code>allowed_cover_device_classes</code> (<code>awning</code>, <code>blind</code>, <code>curtain</code>, <code>shade</code>, <code>shutter</code>, <code>window</code>), refusing <code>garage</code>, <code>gate</code>, <code>door</code>, and unset/unlisted cover device classes; block covers/switches/scripts/scenes/automations whose names contain security words (such as lock, deadbolt, disarm, gate, door, entry); and refuse covers in garage, gate, driveway, or carport areas. Scripts, scenes, and automations that touch a denied entity or domain are refused too, and presets targeting denied entities are rejected at startup.</p>
+      <p>Most homes only add specific entities or narrow allowlist exceptions:</p>
+      <pre><code>denied_entities = ["switch.front_gate_relay"]
+allowed_entities = ["cover.patio_door_blind"]   # waives name/area heuristics and unset cover class; never hard denies</code></pre>
+      <div class="doc-warn">
+        <p><strong>Field overrides replace defaults wholesale:</strong> If you set <code>denied_domains</code> in <code>safety.toml</code>, list every domain you want denied (including <code>"lock"</code>, <code>"alarm_control_panel"</code>, and <code>"button"</code>). <code>allowed_entities</code> never overrides <code>denied_domains</code>, <code>denied_entities</code>, or <code>garage</code>/<code>gate</code>/<code>door</code> covers. See <code>SafetyConfig</code> in <code>src/house_intent/config.py</code> for exact defaults.</p>
+      </div>
+
+      <h2 id="people">people.toml</h2>
+      <p>Household profiles enable personalized calendar reads, temperature units, and per-person memory. Without <code>people.toml</code>, requests run anonymously and memory stays household-wide.</p>
+      <pre><code>[people.sam]
+name = "Sam"                         # required
+temperature_unit = "C"               # "C" or "F"
+calendars = ["calendar.sam*"]        # globs allowed
+calendar_share = "household"         # "household", "titles_private", or "private"
+agents = ["conversation.jev_sam"]    # optional, for CLI --agent mapping</code></pre>
+      <p>The ID <code>household</code> is reserved for shared memory facts. If a user entry in <code>users.json</code> sets <code>"person"</code>, that ID must exist in <code>people.toml</code> or the bridge refuses to start. On the voice bridge, speaker identity arrives from the <a href="../voice-pipeline/#speaker-id">speech service's speaker ID</a> on voice satellites (satellites without House Intent speaker ID run anonymously and never fall back to <code>users.json</code>), or from <code>users.json</code>'s <code>person</code> mapping for HA app/web turns and MCP.</p>
+
+      <h2 id="house-intent-toml">house_intent.toml</h2>
+      <p>Use <code>house_intent.toml</code> to adjust Jev, Luna, Hermes, policy thresholds, memory limits, or request logging. You can also define custom <code>[[handoffs]]</code> that route domain-specific utterances directly to Hermes when your Hermes server has custom tools (such as dining reservations):</p>
+      <pre><code>[luna]
+persona = "Be warm, friendly and concise."
+household = "Two adults in Chicago."
+
+[hermes]
+model = "hermes-agent"
+timeout_s = 300.0
+conversation_idle_s = 30.0
+
+[[handoffs]]
+id = "reservations"
+what = "Anything about restaurants, dining reservations, or booking a table."
+not_for = "ordinary calendar appointments"
+keywords = ["reservations?", "restaurants?"]</code></pre>
+      <p>Homes without <code>[[handoffs]]</code> never include handoff options in Jev classification. See <code>demo/config/house_intent.toml</code> for all available sections and defaults.</p>
+
+      <h2 id="capabilities">capabilities.toml</h2>
+      <p>Add support for a new Home Assistant domain without editing Python by adding a <code>[[domains]]</code> row describing its actions and Home Assistant services. A row matching a built-in domain replaces the built-in entry. See <code>demo/config/capabilities.toml</code> for a complete <code>select</code> domain example.</p>
+
+      <h2 id="backends">Conversational backends</h2>
+      <p>House Intent uses Jev for fast home control and routes open-ended questions to an optional answer backend:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Backend</th>
+              <th>Configuration</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>OpenAI (Luna)</strong></td>
+              <td><code>OPENAI_API_KEY</code></td>
+              <td>Default fallback on <code>house-intent-server</code> (<code>--fallback luna</code>; wired via <code>HOUSE_INTENT_FALLBACK=luna</code> on systemd installs). Non-sticky answers that retain session context via <code>previous_response_id</code> while still routing every turn through Jev first.</td>
+            </tr>
+            <tr>
+              <td><strong>Hermes</strong></td>
+              <td><code>HERMES_BASE_URL</code> (HTTPS ending in <code>/v1</code>) and <code>HERMES_API_KEY</code> or <code>HERMES_API_KEY_FILE</code> (relative paths resolve from repo root)</td>
+              <td>Sticky multi-turn agent with its own tools and custom handoffs. On the bridge, requires <code>--fallback hermes</code> (or <code>HOUSE_INTENT_FALLBACK=hermes</code> under systemd) plus <code>"allow_hermes": true</code> and an HA admin token in <code>users.json</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>None</strong></td>
+              <td><code>--no-llm</code> CLI flag</td>
+              <td>Disables conversational backends while keeping full Jev device routing and queries active.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Running with <code>--fallback hermes</code> (the default in <code>house-intent ask</code> and non-<code>--live</code> <code>tui</code>; <code>tui --live</code> honors <code>HOUSE_INTENT_FALLBACK</code> from <code>service.env</code>) automatically fails over to OpenAI Luna if Hermes is unconfigured or returns a pre-acceptance <code>401</code>/<code>403</code>/<code>404</code>/<code>429</code> error (timeouts, 5xx responses, and mid-stream failures do not fail over). Configure Hermes tool permissions directly on your Hermes server; Home Assistant actions executed by House Intent itself always pass through House Intent's safety policy.</p>
+
+      <h2 id="data-and-schedules">Memory, logs, and schedules</h2>
+      <ul>
+        <li><strong>Memory storage:</strong> Remembered household and personal facts are stored in <code>memory.json</code> under <code>[memory] dir</code> (if set in <code>house_intent.toml</code>), else <code>HOUSE_INTENT_DATA_DIR</code>, else <code>~/.local/share/house-intent</code>. On systemd installs the service uses <code>HOUSE_INTENT_DATA_DIR=/var/lib/house-intent</code>, so pass that env var when inspecting the service's store from a shell (<code>--person sam</code> lists both household and <code>sam</code>'s personal facts):
+          <pre><code>uv run house-intent memory list
+uv run house-intent memory list --person sam
+uv run house-intent memory forget &lt;fact-id&gt;</code></pre>
+        </li>
+        <li><strong>Request logging:</strong> Off by default (<code>[log] enabled = false</code>). If enabled in private config, logs may contain utterances, replies, and routing metadata; set <code>[log] dir</code> to an absolute path outside the git checkout (the default <code>"logs"</code> writes under the repo checkout in CLI runs, or under <code>HOUSE_INTENT_DATA_DIR</code> / CWD on the bridge).</li>
+        <li><strong>Alarms and timers:</strong> The custom component registers persistent one-shot schedules in Home Assistant, publishing <code>sensor.house_intent_next_alarm</code>, <code>sensor.house_intent_next_timer</code>, and the <code>house_intent.manage_schedule</code> service with an alert sound at <code>/api/house_intent/alert.wav</code>.</li>
+      </ul>
+
+      <nav class="docs-pager" aria-label="Pagination">
+        <a href="../mcp/">
+          <span class="docs-pager-dir">Previous</span>
+          <span class="docs-pager-title">← MCP setup</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>House Intent</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../docs.js"></script>
+</body>
+</html>

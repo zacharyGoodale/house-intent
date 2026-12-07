@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP Setup | House Intent Docs</title>
+  <meta name="description" content="Connect Claude Code, Hermes, or any Streamable HTTP MCP client to House Intent over Tailscale without exposing raw Home Assistant controls." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles.css" />
+  <link rel="stylesheet" href="../docs.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="../../" class="brand">House Intent</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../#routing">Routing</a>
+        <a href="../../#mcp">MCP</a>
+        <a href="../../#speech">Speech</a>
+        <a href="../" aria-current="page">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation">
+      <nav class="docs-nav-group">
+        <p class="docs-nav-label">Guides</p>
+        <ul class="docs-nav-list">
+          <li><a href="../">Getting started</a></li>
+          <li><a href="../home-assistant/">Home Assistant</a></li>
+          <li><a href="../voice-pipeline/">Voice pipeline</a></li>
+          <li><a href="./" aria-current="page">MCP setup</a></li>
+          <li><a href="../configuration/">Configuration</a></li>
+        </ul>
+      </nav>
+      <nav class="docs-nav-group docs-toc" aria-label="On this page">
+        <p class="docs-nav-label">On this page</p>
+        <ul class="docs-nav-list">
+          <li><a href="#tools">Available tools</a></li>
+          <li><a href="#enable-mcp">1. Enable MCP on the bridge</a></li>
+          <li><a href="#publish-tailscale">2. Publish over Tailscale</a></li>
+          <li><a href="#connect-clients">3. Connect an MCP client</a></li>
+          <li><a href="#security">Security boundaries</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <article class="docs-content">
+      <h1>MCP setup for AI agents</h1>
+      <p class="docs-lead">The House Intent bridge includes a Streamable HTTP MCP server so AI agents such as Claude Code or Hermes can control and query your home through the same Jev routing, confirmations, and safety guards.</p>
+
+      <p>Agents never receive raw Home Assistant tokens and never issue raw Home Assistant service calls. Every MCP bearer key maps to exactly one configured Home Assistant user on the bridge.</p>
+
+      <h2 id="tools">Available tools</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>Arguments</th>
+              <th>Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ask_house</code></td>
+              <td><code>{"text": "..."}</code> (1 to 4000 non-whitespace chars)</td>
+              <td>Forwards natural-language text to the user's House Intent router. Applies Jev classification, safety checks, and confirmations. Uses the <code>Mcp-Session-Id</code> header so follow-up turns such as "yes" or clarification answers continue the same conversation (pending prompts expire after 60 s). MCP turns have no room context (<code>speaker_area</code> is unset), so name the room or device directly.</td>
+            </tr>
+            <tr>
+              <td><code>list_devices</code></td>
+              <td>None</td>
+              <td>Returns rooms, devices (including aliases), modes (scenes, scripts, and presets), and lists in scope by friendly name, along with each device's kind and whether voice can control it (or ask only). Reads the in-memory catalog directly without calling HA or Jev, and never emits entity IDs (though HA entities with no friendly name fall back to their entity ID as name).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Server instructions tell connected agents to call <code>ask_house</code> directly whenever you name a room, device, scene, or command, and to reserve <code>list_devices</code> for discovery so normal actions stay a single round trip. Note that <code>ask_house</code> shares a per-user lock with the voice bridge: concurrent <code>ask_house</code> calls for the same user do not queue and immediately return a busy tool error.</p>
+
+      <h2 id="enable-mcp">1. Enable MCP on the bridge</h2>
+      <p>The MCP server starts automatically whenever at least one user in <code>~/.config/house-intent/users.json</code> specifies <code>mcp_key_env</code>. An invalid, short, or duplicate MCP key aborts bridge startup.</p>
+      <ol>
+        <li>Generate a new random key of at least 32 characters:
+          <pre><code>openssl rand -hex 32</code></pre>
+        </li>
+        <li>Add it to <code>~/.config/house-intent/service.env</code> under a dedicated variable name. It must differ from <code>HOUSE_INTENT_BRIDGE_KEY</code> and from every other user's MCP key:
+          <pre><code>HOUSE_INTENT_MCP_KEY_LOCAL_USER=&lt;your-unique-32+-char-mcp-key&gt;</code></pre>
+        </li>
+        <li>Reference that variable in <code>~/.config/house-intent/users.json</code>. Include <code>"person"</code> (matching a <code>[people.&lt;id&gt;]</code> entry in <code>people.toml</code>) if you want personal calendars, per-person memory, or temperature units over MCP:
+          <pre><code>{
+  "&lt;your-ha-user-id&gt;": {
+    "token_env": "HA_TOKEN_LOCAL_USER",
+    "person": "sam",
+    "mcp_key_env": "HOUSE_INTENT_MCP_KEY_LOCAL_USER"
+  }
+}</code></pre>
+        </li>
+        <li>Restart the bridge service (or, for manual runs, export <code>service.env</code> and restart <code>house-intent-server --users-file ...</code>):
+          <pre><code>sudo systemctl restart house-intent</code></pre>
+        </li>
+      </ol>
+      <p>The MCP endpoint listens on loopback at <code>127.0.0.1:8767</code> (change with <code>--mcp-port</code> on <code>house-intent-server</code>). It runs on a separate port from the HA bridge (<code>8766</code>) so you can expose MCP without exposing the bridge.</p>
+
+      <h2 id="publish-tailscale">2. Publish over Tailscale</h2>
+      <p>Use <a href="https://tailscale.com/kb/1312/serve" target="_blank" rel="noopener noreferrer">Tailscale Serve</a> to publish the loopback MCP port over HTTPS strictly inside your private tailnet. First check which HTTPS ports are already in use so you do not overwrite an existing service:</p>
+      <pre><code>tailscale serve status</code></pre>
+      <p>Pick an unused port (for example <code>8767</code>) and bind it to the local MCP server:</p>
+      <pre><code>tailscale serve --bg --https=8767 http://127.0.0.1:8767</code></pre>
+      <p>Your endpoint is now reachable from any device on your tailnet at:</p>
+      <pre><code>https://&lt;machine&gt;.&lt;tailnet&gt;.ts.net:8767/mcp</code></pre>
+
+      <h2 id="connect-clients">3. Connect an MCP client</h2>
+
+      <h3>Claude Code</h3>
+      <p>Export your MCP key in your shell and register the Streamable HTTP server:</p>
+      <pre><code>export HOUSE_INTENT_MCP_KEY="&lt;your-mcp-key&gt;"
+
+claude mcp add --transport http house \
+  https://&lt;machine&gt;.&lt;tailnet&gt;.ts.net:8767/mcp \
+  --header "Authorization: Bearer $HOUSE_INTENT_MCP_KEY"</code></pre>
+
+      <h3>Other Streamable HTTP MCP clients</h3>
+      <p>Any MCP client that supports Streamable HTTP (single JSON-RPC 2.0 objects over <code>POST /mcp</code>, max 16 KiB body, JSON responses without SSE, protocol versions <code>2025-11-25</code>, <code>2025-06-18</code>, or <code>2025-03-26</code>; <code>GET</code> and <code>DELETE</code> return <code>405</code>) can connect with:</p>
+      <ul>
+        <li><strong>URL:</strong> <code>https://&lt;machine&gt;.&lt;tailnet&gt;.ts.net:8767/mcp</code></li>
+        <li><strong>Header:</strong> <code>Authorization: Bearer &lt;your-mcp-key&gt;</code></li>
+        <li><strong>Session header:</strong> Preserve the <code>Mcp-Session-Id</code> returned by <code>initialize</code> across subsequent <code>tools/call</code> requests so confirmations and follow-up clarifications stay linked (omitting it falls back to a shared default session for that user).</li>
+      </ul>
+
+      <h2 id="security">Security boundaries</h2>
+      <div class="doc-warn">
+        <p><strong>Do not use <code>tailscale funnel</code>:</strong> The MCP endpoint uses static bearer tokens without OAuth. Never expose it to the public internet.</p>
+      </div>
+      <ul>
+        <li><strong>Browser requests refused:</strong> Any request carrying an HTTP <code>Origin</code> header receives <code>403 Forbidden</code> to prevent DNS-rebinding attacks from web pages.</li>
+        <li><strong>Cloud-hosted web chats:</strong> Hosted services such as ChatGPT and claude.ai connect from vendor servers and cannot reach a tailnet-only address. Use local or tailnet-connected agents instead.</li>
+        <li><strong>Single-user key isolation:</strong> Each MCP key is bound to one Home Assistant user runtime and cannot assert a different <code>user_id</code> or <code>person</code>.</li>
+        <li><strong>Catalog visibility:</strong> Friendly device names, aliases, room names, modes (scenes, scripts, presets), to-do list names, and read-only/denied entities in scope (marked <code>ask only</code>) are visible to any agent holding a valid MCP key. To hide an entity from <code>list_devices</code>, unexpose it from Assist in Home Assistant or add it to <code>exclude</code> in <code>scope.toml</code>.</li>
+        <li><strong>Same safety policy:</strong> Locks, alarms, garage doors, and security-named entities remain blocked by default even when called via MCP.</li>
+      </ul>
+
+      <nav class="docs-pager" aria-label="Pagination">
+        <a href="../voice-pipeline/">
+          <span class="docs-pager-dir">Previous</span>
+          <span class="docs-pager-title">← Voice pipeline</span>
+        </a>
+        <a href="../configuration/" class="docs-pager-next">
+          <span class="docs-pager-dir">Next</span>
+          <span class="docs-pager-title">Configuration →</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>House Intent</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../docs.js"></script>
+</body>
+</html>

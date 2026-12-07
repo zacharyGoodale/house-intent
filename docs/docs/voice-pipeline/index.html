@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Pipeline and Hardware | House Intent Docs</title>
+  <meta name="description" content="Choose a Home Assistant voice satellite like Voice Preview Edition, configure local or cloud STT/TTS, and wire up the Assist pipeline." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles.css" />
+  <link rel="stylesheet" href="../docs.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="../../" class="brand">House Intent</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../#routing">Routing</a>
+        <a href="../../#mcp">MCP</a>
+        <a href="../../#speech">Speech</a>
+        <a href="../" aria-current="page">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation">
+      <nav class="docs-nav-group">
+        <p class="docs-nav-label">Guides</p>
+        <ul class="docs-nav-list">
+          <li><a href="../">Getting started</a></li>
+          <li><a href="../home-assistant/">Home Assistant</a></li>
+          <li><a href="./" aria-current="page">Voice pipeline</a></li>
+          <li><a href="../mcp/">MCP setup</a></li>
+          <li><a href="../configuration/">Configuration</a></li>
+        </ul>
+      </nav>
+      <nav class="docs-nav-group docs-toc" aria-label="On this page">
+        <p class="docs-nav-label">On this page</p>
+        <ul class="docs-nav-list">
+          <li><a href="#hardware">Suggested voice hardware</a></li>
+          <li><a href="#choose-speech">Choose where speech runs</a></li>
+          <li><a href="#other-providers">Cloud or Wyoming speech</a></li>
+          <li><a href="#bundled-speech">Bundled local speech (Mac)</a></li>
+          <li><a href="#assist-pipeline">Wire up the Assist pipeline</a></li>
+          <li><a href="#speaker-id">Speaker identification</a></li>
+          <li><a href="#custom-server">Bring your own speech server</a></li>
+          <li><a href="#troubleshooting">Troubleshooting</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <article class="docs-content">
+      <h1>Voice pipeline and hardware</h1>
+      <p class="docs-lead">A spoken turn passes through Home Assistant's Assist pipeline in four steps: voice satellite, speech-to-text, House Intent, and text-to-speech. House Intent stays in the middle; you choose the hardware and speech engines on either side.</p>
+
+      <pre><code>microphone (voice satellite) -&gt; STT -&gt; House Intent (Jev) -&gt; TTS -&gt; speaker</code></pre>
+
+      <h2 id="hardware">Suggested voice hardware</h2>
+      <p>Any microphone or satellite supported by Home Assistant Assist works with House Intent.</p>
+
+      <h3>Home Assistant Voice Preview Edition (recommended)</h3>
+      <p>The <a href="https://www.home-assistant.io/voice-pe/" target="_blank" rel="noopener noreferrer">Home Assistant Voice Preview Edition</a> is the satellite hardware House Intent is built and tested with. It connects to Home Assistant over Wi-Fi using ESPHome and includes:</p>
+      <ul>
+        <li>On-device wake word detection ("Okay Nabu", "Hey Jarvis", "Hey Mycroft") so audio is only streamed after wake.</li>
+        <li>A dual-microphone array with hardware audio processing, a built-in speaker for chimes and replies, and a 3.5 mm jack if you want to connect external speakers.</li>
+        <li>A multi-color LED ring for listening/thinking/error feedback, a physical mute switch, and a rotary dial for volume and manual trigger.</li>
+      </ul>
+      <p>After adopting a Voice Preview Edition in Home Assistant, remember to assign it to a <strong>Home Assistant Area</strong> and add its <code>device_id</code> to <code>/config/house_intent_satellites.json</code> (see <a href="../home-assistant/#authorize-satellites">Authorize voice satellites</a>).</p>
+
+      <h3>Other compatible options</h3>
+      <ul>
+        <li><strong>Other ESPHome satellites:</strong> Boards such as the ESP32-S3-BOX-3 or M5Stack ATOM Echo work through the same Assist Satellite integration.</li>
+        <li><strong>Wyoming satellites:</strong> A Raspberry Pi with a USB microphone or ReSpeaker HAT running <code>wyoming-satellite</code>.</li>
+        <li><strong>No dedicated hardware:</strong> The Home Assistant Companion app (iOS and Android) and the Home Assistant web Assist button work right away using your signed-in HA user, with no satellite authorization file required.</li>
+      </ul>
+
+      <h2 id="choose-speech">Choose where speech runs</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th>Where it runs</th>
+              <th>Good for</th>
+              <th>Trade-offs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Cloud or Wyoming provider</strong></td>
+              <td>Home Assistant Cloud, OpenAI / Google integrations, or local Wyoming add-ons (faster-whisper and Piper)</td>
+              <td>Fastest setup, Linux-only hosts, or no local GPU/Mac</td>
+              <td>No streamed audio replies or speaker identification</td>
+            </tr>
+            <tr>
+              <td><strong>Bundled speech (same machine)</strong></td>
+              <td>Apple Silicon Mac running both the bridge and <code>house-intent-speech</code></td>
+              <td>Single-box local setup with streaming and speaker ID</td>
+              <td>Requires Apple Silicon Mac</td>
+            </tr>
+            <tr>
+              <td><strong>Bundled speech (LAN Mac)</strong></td>
+              <td>Apple Silicon Mac on your LAN (such as a Mac mini) with the bridge on a Linux server</td>
+              <td>Local MLX speech models while keeping HA and the bridge on Linux</td>
+              <td>Second machine to maintain</td>
+            </tr>
+            <tr>
+              <td><strong>Custom server</strong></td>
+              <td>Any host implementing the <a href="#custom-server">v1 speech HTTP/WS contract</a> (such as a Linux GPU box)</td>
+              <td>Custom models or non-Apple hardware with full streaming and speaker ID</td>
+              <td>You host and maintain the server</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="other-providers">Option A: Use Home Assistant Cloud, Wyoming, or another provider</h2>
+      <p>If you do not want to run the bundled Apple Silicon speech service, leave the speech URL, key, and CA fields empty when adding the House Intent integration in Home Assistant.</p>
+      <p>The integration then registers only the <strong>Jev</strong> conversation agent. In your Assist pipeline you can pair it with any STT and TTS provider Home Assistant supports:</p>
+      <ul>
+        <li><strong>Home Assistant Cloud (Nabu Casa):</strong> Zero local setup for speech.</li>
+        <li><strong>Cloud integrations:</strong> OpenAI, Google Cloud, or any other Assist-compatible cloud STT/TTS integration.</li>
+        <li><strong>Local Wyoming add-ons:</strong> Run <code>faster-whisper</code> for STT and <code>Piper</code> for TTS on Linux or directly alongside Home Assistant.</li>
+      </ul>
+      <p>Routing, confirmations, safety checks, and replies work the same. Two features require the House Intent speech service: streamed audio replies (speaking the first sentence while the rest is still generating) and automatic speaker identification on voice satellites. Without speaker ID, commands from the HA app still carry your user profile, while commands from a physical satellite are anonymous.</p>
+
+      <h2 id="bundled-speech">Option B: Run the bundled local speech service</h2>
+      <p>The repository includes <code>house-intent-speech</code>, an MLX-based local STT and TTS service for Apple Silicon Macs (M1 or later):</p>
+      <ul>
+        <li><strong>STT:</strong> Parakeet TDT 0.6B v3 (<code>parakeet-mlx</code>) by default, or Whisper (<code>mlx-whisper</code>).</li>
+        <li><strong>TTS:</strong> Kokoro 82M (<code>mlx-audio</code>, preset voice <code>af_heart</code>) by default, or Chatterbox with a reference voice WAV.</li>
+      </ul>
+
+      <h3>1. Install on Apple Silicon</h3>
+      <p>Use a native ARM64 terminal (<code>uname -m</code> prints <code>arm64</code>) with Xcode command line tools, Homebrew, and <code>uv</code> installed:</p>
+      <pre><code>brew install ffmpeg caddy
+git clone https://github.com/zacharyGoodale/house-intent.git
+cd house-intent
+uv sync --locked --extra speech-mac</code></pre>
+      <p>Add <code>--extra speech-speakers</code> if you also plan to enable <a href="#speaker-id">speaker identification</a>. Verify the HTTP layer offline with <code>uv run pytest tests/unit/speech</code> (downloads no models).</p>
+
+      <h3>2. Configure speech.env</h3>
+      <pre><code>mkdir -p ~/.config/house-intent
+cp deploy/speech/speech.env.example ~/.config/house-intent/speech.env
+chmod 600 ~/.config/house-intent/speech.env</code></pre>
+      <p>Generate a 32+ character key with <code>openssl rand -hex 32</code> and set <code>SPEECH_API_KEYS</code> (comma-separated if you have multiple clients). Common settings:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th>Default</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>SPEECH_API_KEYS</code></td>
+              <td>Required</td>
+              <td>Comma-separated client bearer keys, each at least 32 characters.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_STT_BACKEND</code></td>
+              <td><code>parakeet</code></td>
+              <td><code>parakeet</code> or <code>whisper</code>.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_STT_MODEL</code></td>
+              <td><code>mlx-community/parakeet-tdt-0.6b-v3</code></td>
+              <td>Hugging Face ID or local path. For Whisper, try <code>mlx-community/whisper-large-v3-turbo</code>.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_TTS_BACKEND</code></td>
+              <td><code>kokoro</code></td>
+              <td><code>kokoro</code> or <code>chatterbox</code>.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_TTS_MODEL</code></td>
+              <td><code>mlx-community/Kokoro-82M-bf16</code></td>
+              <td>For Chatterbox, <code>mlx-community/chatterbox-multilingual-v3</code>.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_TTS_VOICE</code></td>
+              <td><code>af_heart</code></td>
+              <td>Kokoro preset voice (such as <code>af_bella</code>, <code>am_adam</code>, <code>bf_emma</code>).</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_REFERENCE_AUDIO</code></td>
+              <td>Unset</td>
+              <td>Chatterbox only: absolute path to a short, clean reference WAV.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_STREAMING_ENABLED</code></td>
+              <td><code>false</code></td>
+              <td>Enable WebSocket phrase streaming (Kokoro only).</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_SPEAKER_PROFILES</code></td>
+              <td>Unset</td>
+              <td>Path to enrolled <code>speakers.npz</code> file for speaker identification.</td>
+            </tr>
+            <tr>
+              <td><code>SPEECH_CAPTURE_AUDIO</code></td>
+              <td><code>false</code></td>
+              <td>Save accepted utterances to <code>.runtime/captures/</code> for later enrollment.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="doc-note">
+        <p><strong>Switching backends:</strong> <code>deploy/speech/speech.env.example</code> leaves <code>SPEECH_STT_MODEL</code> and <code>SPEECH_TTS_MODEL</code> uncommented for Parakeet and Kokoro. If you switch <code>SPEECH_STT_BACKEND=whisper</code> or <code>SPEECH_TTS_BACKEND=chatterbox</code>, also update or remove the corresponding <code>*_MODEL</code> line so the service loads the matching model.</p>
+      </div>
+
+      <h3>3. Start and smoke-test</h3>
+      <p>Start the service on loopback (<code>127.0.0.1:8765</code> by default; change with <code>--port</code>):</p>
+      <pre><code>uv run house-intent-speech</code></pre>
+      <p>In another terminal, verify liveness and auth, then record yourself saying <code>"Turn on the kitchen light."</code> and run a full STT-to-TTS round trip (first run downloads and loads the models; pass <code>--expected "&lt;your phrase&gt;"</code> if your recording says something else):</p>
+      <pre><code>curl http://127.0.0.1:8765/healthz
+export SPEECH_KEY="&lt;one-of-your-keys&gt;"
+curl -H "Authorization: Bearer $SPEECH_KEY" http://127.0.0.1:8765/v1/models
+
+ffmpeg -i recording.m4a -ac 1 -ar 16000 -c:a pcm_s16le command-16k.wav
+uv run python scripts/speech_smoke.py --input command-16k.wav --timeout 900
+afplay .runtime/reply.wav</code></pre>
+
+      <h3>4. Put Caddy TLS in front</h3>
+      <p>The Home Assistant integration requires verified HTTPS, while <code>house-intent-speech</code> serves plain HTTP on loopback only. Edit <code>deploy/speech/Caddyfile</code>:</p>
+      <ul>
+        <li><code>bind</code>: the Mac's LAN IP (or <code>127.0.0.1</code> if HA is on the same Mac).</li>
+        <li><code>remote_ip</code>: the exact IP address(es) allowed to connect (your Home Assistant host, or <code>127.0.0.1</code> / container source IP if running on the same Mac). All other clients receive HTTP 403.</li>
+        <li>Site address: a hostname that resolves to the Mac, such as <code>speech.home.arpa:8443</code> via your router's DNS (<code>.local</code> mDNS names often fail inside the HA container).</li>
+      </ul>
+      <pre><code>caddy validate --config deploy/speech/Caddyfile
+caddy run --config deploy/speech/Caddyfile</code></pre>
+      <p>With <code>tls internal</code>, find Caddy's public root CA certificate:</p>
+      <pre><code>echo "$(caddy environ | sed -n 's/^caddy.AppDataDir=//p')/pki/authorities/local/root.crt"</code></pre>
+      <p>Copy only <code>root.crt</code> into Home Assistant (for example <code>/config/house-intent/speech-ca.crt</code>) and test from the HA host without disabling verification:</p>
+      <pre><code>curl --cacert /config/house-intent/speech-ca.crt https://speech.home.arpa:8443/healthz</code></pre>
+
+      <h3>5. Run unattended on macOS</h3>
+      <p>Copy <code>deploy/speech/com.house-intent.speech.plist</code> into <code>~/Library/LaunchAgents/</code>, replace <code>/ABSOLUTE/REPO</code> and <code>/ABSOLUTE/HOME</code> in that copied file, create a <code>logs/</code> directory in the repo checkout, and load it:</p>
+      <pre><code>mkdir -p logs
+cp deploy/speech/com.house-intent.speech.plist ~/Library/LaunchAgents/
+# Edit ~/Library/LaunchAgents/com.house-intent.speech.plist to replace /ABSOLUTE/REPO and /ABSOLUTE/HOME
+plutil -lint ~/Library/LaunchAgents/com.house-intent.speech.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.house-intent.speech.plist</code></pre>
+      <p>Stop the foreground <code>caddy run</code> from Step 4, copy your edited Caddyfile to Homebrew's Caddy config, and start it with <code>brew services start caddy</code> as the same user. In macOS <strong>System Settings &gt; Energy</strong>, enable <strong>Prevent automatic sleeping when the display is off</strong>.</p>
+      <p>When serving across your LAN, give the Mac and HA host DHCP reservations, prefer Ethernet, and never forward ports or enable UPnP. If connecting across networks, use a private Tailscale connection instead of plain HTTP.</p>
+
+      <h3>6. Connect the speech service in Home Assistant</h3>
+      <p>When adding the <strong>House Intent</strong> integration in Home Assistant, fill in the speech fields:</p>
+      <ul>
+        <li><strong>Speech service URL (optional):</strong> <code>https://speech.home.arpa:8443</code></li>
+        <li><strong>Speech API key:</strong> one of the keys from <code>SPEECH_API_KEYS</code></li>
+        <li><strong>Speech CA certificate file:</strong> <code>/config/house-intent/speech-ca.crt</code> (path inside the HA container)</li>
+      </ul>
+      <p>If you previously added House Intent with the speech fields left empty, remove and re-add the House Intent integration entry with these fields filled in so Home Assistant creates the <strong>House Intent speech-to-text</strong> and <strong>House Intent text-to-speech</strong> entities.</p>
+
+      <h2 id="assist-pipeline">Wire up the Assist pipeline</h2>
+      <p>Once the House Intent integration is added in Home Assistant:</p>
+      <ol>
+        <li>Go to <strong>Settings &gt; Voice assistants</strong> and click <strong>Add assistant</strong> (or edit an existing one).</li>
+        <li>Set <strong>Conversation agent</strong> to <strong>Jev</strong>.</li>
+        <li>Set <strong>Speech-to-text</strong> and <strong>Text-to-speech</strong> to either <strong>House Intent speech-to-text</strong> / <strong>House Intent text-to-speech</strong> (if using the bundled service) or your chosen cloud / Wyoming provider.</li>
+        <li>Pick a <strong>Wake word</strong> engine and wake word (for example, OpenWakeWord with "Okay Nabu").</li>
+        <li>Open your voice satellite device (such as your <strong>Home Assistant Voice Preview Edition</strong>) under <strong>Settings &gt; Devices &amp; services &gt; Devices</strong> and set its <strong>Assistant</strong> selector to the pipeline you just created.</li>
+      </ol>
+
+      <h3>Enabling streamed replies (optional)</h3>
+      <p>To start speaking the first sentence while longer answers are still generating (Kokoro only):</p>
+      <ol>
+        <li>Set <code>SPEECH_STREAMING_ENABLED=true</code> in <code>~/.config/house-intent/speech.env</code> and restart <code>house-intent-speech</code>.</li>
+        <li>In Home Assistant, open <strong>Settings &gt; Devices &amp; services &gt; House Intent &gt; Configure</strong> and enable <strong>Enable experimental streaming</strong>.</li>
+      </ol>
+      <div class="doc-note">
+        <p>When streaming is enabled and a question escalates to Hermes from a satellite with an announce-capable media player, the integration plays a short acknowledgement ("On it.", "One moment.") while Hermes works.</p>
+      </div>
+
+      <h2 id="speaker-id">Optional: Speaker identification</h2>
+      <p>When using the bundled speech service, you can run an optional CPU Resemblyzer model in parallel with STT to identify which enrolled household member spoke. The House Intent integration passes <code>speaker_id</code> along with the transcript so requests like "what's on my calendar" know who asked.</p>
+      <div class="doc-warn">
+        <p><strong>Matching, not voice authentication:</strong> A recording or replay can match an enrolled voice. Downstream Home Assistant permissions always come from the authorized HA user token, never from speaker ID alone.</p>
+      </div>
+      <ol>
+        <li>Install the extra: <code>uv sync --locked --extra speech-mac --extra speech-speakers</code>.</li>
+        <li>Collect audio for each person: either record three 15 to 30 second clips in the normal room and convert them to 16 kHz mono PCM16 WAV with <code>ffmpeg</code>, or temporarily set <code>SPEECH_CAPTURE_AUDIO=true</code> to save real commands under <code>.runtime/captures/</code> (confirm who spoke each clip before enrolling; keep at least one clip held out for testing).</li>
+        <li>Enroll two or more clips (at least 10 seconds of voiced speech total, minimum 1 second per file) and check against a held-out clip:
+          <pre><code>uv run --no-sync house-intent-speech-speakers --profiles .runtime/speakers.npz \
+  --enroll alex .runtime/recordings/alex-1.wav .runtime/recordings/alex-2.wav
+
+uv run --no-sync house-intent-speech-speakers --profiles .runtime/speakers.npz \
+  .runtime/recordings/alex-3.wav</code></pre>
+        </li>
+        <li>Add the profile path to <code>~/.config/house-intent/speech.env</code> and restart <code>house-intent-speech</code>:
+          <pre><code>SPEECH_SPEAKER_PROFILES=/absolute/path/to/.runtime/speakers.npz
+SPEECH_SPEAKER_THRESHOLD=0.70
+SPEECH_SPEAKER_MARGIN=0.10</code></pre>
+        </li>
+      </ol>
+      <p>Match each enrolled lowercase ID (for example <code>alex</code>) to a <code>[people.alex]</code> entry in <a href="../configuration/#people"><code>people.toml</code></a>. For threshold calibration and capture limits, see <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/speech-speakers.md" target="_blank" rel="noopener noreferrer">docs/speech-speakers.md</a> in the repository.</p>
+
+      <h2 id="custom-server">Bring your own speech server</h2>
+      <p>Any HTTPS server implementing the version 1 speech API can replace <code>house-intent-speech</code> (for example, a Linux GPU machine). Every <code>/v1/*</code> endpoint requires <code>Authorization: Bearer &lt;key&gt;</code> over verified TLS:</p>
+      <ul>
+        <li><code>GET /healthz</code>: unauthenticated liveness check returning <code>{"status":"ok"}</code>.</li>
+        <li><code>GET /v1/models</code>: lists <code>stt</code> and <code>tts</code> entries and optional <code>capabilities.speech_stream</code>.</li>
+        <li><code>POST /v1/audio/transcriptions</code>: multipart <code>file</code> (16 kHz mono signed PCM16 WAV, max 60 s / 2 MiB) returning <code>{"text":"..."}</code> and optional <code>speaker_id</code>.</li>
+        <li><code>POST /v1/audio/speech</code>: JSON <code>{"input":"...","voice":"default","model":"tts","response_format":"wav"}</code> returning 24 kHz mono signed PCM16 <code>audio/wav</code>.</li>
+        <li><code>wss://.../v1/audio/speech/stream</code> (opt-in): phrase-credit WebSocket streaming 24 kHz PCM16 frames.</li>
+      </ul>
+      <p>See <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/speech-contract.md" target="_blank" rel="noopener noreferrer">docs/speech-contract.md</a> for the complete protocol specification and limits, or add a backend directly in <code>src/house_intent/speech/engines.py</code>.</p>
+
+      <h2 id="troubleshooting">Troubleshooting</h2>
+      <ul>
+        <li><strong>Integration keeps retrying setup:</strong> Home Assistant could not reach the speech URL or did not trust <code>speech-ca.crt</code>. Run <code>curl --cacert ... https://speech.home.arpa:8443/healthz</code> from the HA host. If the speech machine is offline, remove and re-add the House Intent integration with the speech fields left empty to keep the conversation agent running (the Configure menu only toggles streaming).</li>
+        <li><strong>HTTP 401 or 403:</strong> 401 means a missing or mismatched bearer key. 403 comes from Caddy when the client IP is not listed in <code>remote_ip</code> (check container bridge NAT addresses if HA runs in Docker).</li>
+        <li><strong>HTTP 429:</strong> The speech service runs one inference at a time across STT and TTS with no queue. The integration retries busy responses briefly.</li>
+        <li><strong>First request is slow or times out:</strong> Models download and load lazily on first inference. Run <code>scripts/speech_smoke.py</code> once after restarts or before enabling streaming.</li>
+        <li><strong>HTTP 503 or 16 GB Mac memory pressure:</strong> Keep one uvicorn worker and avoid running large local LLMs on the same 16 GB Mac.</li>
+      </ul>
+
+      <nav class="docs-pager" aria-label="Pagination">
+        <a href="../home-assistant/">
+          <span class="docs-pager-dir">Previous</span>
+          <span class="docs-pager-title">← Home Assistant</span>
+        </a>
+        <a href="../mcp/" class="docs-pager-next">
+          <span class="docs-pager-dir">Next</span>
+          <span class="docs-pager-title">MCP setup →</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>House Intent</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../docs.js"></script>
+</body>
+</html>
