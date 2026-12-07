@@ -39,4 +39,71 @@ Run `tailscale serve status` first and pick an HTTPS port that is not already in
 
     claude mcp add --transport http house https://<machine>.<tailnet>.ts.net:8767/mcp --header "Authorization: Bearer $HOUSE_INTENT_MCP_KEY"
 
-Requests that carry a browser `Origin` header are refused. Follow-up turns such as "yes" use the MCP session, so an agent can relay confirmation prompts. ChatGPT and claude.ai connect from their vendors' servers, so they cannot reach a tailnet-only address. Do not use `tailscale funnel` with this endpoint until it supports OAuth.
+Requests that carry a browser `Origin` header are refused. Follow-up turns such as "yes" use the MCP session, so an agent can relay confirmation prompts. Hosted chats such as ChatGPT and claude.ai connect from their vendors' servers, so they cannot reach a tailnet-only address. ChatGPT can use the OpenAI tunnel below instead. Do not use `tailscale funnel` with this endpoint until it supports OAuth.
+
+### Connect ChatGPT through the OpenAI MCP tunnel
+
+OpenAI's `tunnel-client` opens an outbound tunnel from this machine to OpenAI, so ChatGPT can reach the loopback MCP endpoint. No inbound port is opened and nothing is published to the internet. The tunnel adds the bearer header itself, so ChatGPT never holds the MCP key.
+
+1. In OpenAI's [Tunnels management](https://platform.openai.com/settings/organization/tunnels), create a tunnel and note its ID (`tunnel_...`). Then create a [runtime API key](https://platform.openai.com/settings/organization/api-keys). The key's owner needs the Tunnels Read and Use permissions. The long-running daemon does not need an admin key, so do not give it one.
+2. Install the `tunnel-client` binary to `~/.local/bin/tunnel-client`.
+3. Put both values in `~/.config/tunnel-client/env`, then run `chmod 600` on it:
+
+        CONTROL_PLANE_TUNNEL_ID=tunnel_...
+        CONTROL_PLANE_API_KEY=<runtime-api-key>
+
+4. Write the MCP key as a ready-made header to a private file:
+
+        umask 077; printf 'Bearer %s\n' "$HOUSE_INTENT_MCP_KEY" > ~/.config/house-intent/chatgpt-mcp-auth
+
+5. Create `~/.config/tunnel-client/house.yaml`. It references the secrets and does not contain them:
+
+        control_plane:
+          api_key: env:CONTROL_PLANE_API_KEY
+        mcp:
+          server_urls:
+            - channel: main
+              url: http://127.0.0.1:8767/mcp
+          extra_headers:
+            Authorization: file:/home/<user>/.config/house-intent/chatgpt-mcp-auth
+        log:
+          level: info
+        health:
+          listen_addr: 127.0.0.1:8781
+
+6. Validate it with `set -a; . ~/.config/tunnel-client/env; set +a; tunnel-client doctor --config ~/.config/tunnel-client/house.yaml`. Every check should pass. `health_listener` fails only if the daemon is already running and holding that port.
+7. Run the tunnel as a systemd user service. Save this as `~/.config/systemd/user/tunnel-client-house.service`:
+
+        [Unit]
+        Description=OpenAI Secure MCP Tunnel for House Intent
+        StartLimitIntervalSec=0
+
+        [Service]
+        EnvironmentFile=%h/.config/tunnel-client/env
+        ExecStart=%h/.local/bin/tunnel-client run --config %h/.config/tunnel-client/house.yaml
+        Restart=always
+        RestartSec=5
+
+        [Install]
+        WantedBy=default.target
+
+    Then enable it, and enable lingering so it starts at boot without a login session:
+
+        systemctl --user daemon-reload
+        systemctl --user enable --now tunnel-client-house
+        sudo loginctl enable-linger "$USER"
+
+    A user unit cannot wait for the system's `network-online.target`, so `Restart=always` with no start limit keeps retrying until the network and the bridge are up. Check it with `curl -s http://127.0.0.1:8781/readyz` (it should return `ready`). Logs are in `journalctl --user -u tunnel-client-house`.
+
+8. In [ChatGPT connector settings](https://chatgpt.com/#settings/Connectors), add a connector that uses the tunnel. ChatGPT then sees the same `ask_house` and `list_devices` tools.
+
+The tunnel acts as the Home Assistant user who owns the MCP key, so anything that user can do by voice, ChatGPT can also do. The same safety policy and confirmations apply. To revoke access, stop the service, or delete the tunnel or the runtime key in the OpenAI dashboard.
+
+## Survive reboots
+
+`house-intent.service` and `house-intent-proxy.service` are enabled system units. `tailscale serve` settings persist in `tailscaled`. On boot the bridge can start before Home Assistant accepts connections. It then exits with `cannot connect to Home Assistant` and systemd restarts it until Home Assistant is up. For about the first minute, `unknown_command` warnings about automation and script definitions are also expected. After a reboot, check:
+
+    systemctl --failed; systemctl --user --failed
+    systemctl status house-intent house-intent-proxy
+    systemctl --user status tunnel-client-house
+    curl -s http://127.0.0.1:8781/readyz
