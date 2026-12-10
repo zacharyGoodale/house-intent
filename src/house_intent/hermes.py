@@ -23,6 +23,7 @@ def build_hermes_instructions(now: datetime, speaker_area: str | None, voice: Lu
     profile = profile or LunaProfile()
     return (
         "Reply briefly in plain text suitable for speech. "
+        "Never include links, URLs, source citations or markdown; this reply is read aloud. "
         "For a temperature question without an explicit time, give today's forecast high and low and "
         "call out any chance of rain, however small. Use live forecast data; report missing data as unavailable. "
         "Explicit current-temperature requests should still get the current temperature. "

@@ -93,6 +93,7 @@ def test_hermes_prompt_leaves_behavior_to_soul():
     text = build_hermes_instructions(NOW, "Den", LunaSettings(persona="CUSTOM LUNA PERSONA"),
                                      None, LunaProfile())
     assert text.startswith("Reply briefly in plain text suitable for speech.")
+    assert "Never include links, URLs, source citations or markdown" in text
     assert "CUSTOM LUNA PERSONA" not in text
     assert "cannot" not in text
     assert "Do not" not in text
