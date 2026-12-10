@@ -268,15 +268,18 @@ def render_weather(key: str, params: Mapping[str, Any], state_attrs: Mapping[str
     """`temperature_unit` is the speaker's preference ("C" | "F", profiles.py); None keeps the entity's unit."""
     conv, unit = temperature_converter(state_attrs.get("temperature_unit", ""), temperature_unit)
 
-    def _t(v: Any) -> str:  # a temperature, in the speaker's unit
+    def _t(v: Any) -> str:  # a temperature, in the speaker's unit; never speak a placeholder
         try:
             return _num(conv(float(v)))
         except (TypeError, ValueError):
-            return "?"
+            raise NoData("temperature missing") from None
 
     if key == "W_NOW":
-        return (f"It's {_t(state_attrs.get('temperature'))}{unit} and {_cond(state)}, "
-                f"humidity {_num(state_attrs.get('humidity'))}%.")
+        if state in (None, "unavailable", "unknown"):
+            raise NoData(f"weather entity is {state or 'missing'}")
+        humidity = _num(state_attrs.get("humidity"))
+        tail = f", humidity {humidity}%." if humidity != "?" else "."
+        return f"It's {_t(state_attrs.get('temperature'))}{unit} and {_cond(state)}{tail}"
     fc = forecast or []
     when = params.get("when")
     if key == "W_NEXT_HOURS":

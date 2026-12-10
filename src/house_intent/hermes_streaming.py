@@ -11,6 +11,7 @@ import json
 from copy import deepcopy
 from typing import Any
 
+from house_intent.speech_text import SpeechTextCleaner
 from house_intent.streaming import MAX_EVENT, MAX_TEXT, StreamError, TextSink
 
 
@@ -126,7 +127,7 @@ class HermesResponseStream:
         self.text_done: set[tuple[int, int]] = set()
         self.parts: dict[tuple[int, int], str] = {}
         self.parts_done: set[tuple[int, int]] = set()
-        self.cleaners: dict[tuple[int, int], ThinkCleaner] = {}
+        self.cleaners: dict[tuple[int, int], tuple[ThinkCleaner, SpeechTextCleaner]] = {}
         self.emitted = ""
         self.last_source: tuple[int, int] | None = None
         self.completed: dict[str, Any] | None = None
@@ -145,7 +146,8 @@ class HermesResponseStream:
 
     async def _emit(self, key: tuple[int, int], text: str, final: bool = False) -> None:
         if _eligible(self.items[key[0]]):
-            clean = self.cleaners.setdefault(key, ThinkCleaner()).feed(text, final)
+            think, speech = self.cleaners.setdefault(key, (ThinkCleaner(), SpeechTextCleaner()))
+            clean = speech.feed(think.feed(text, final), final)
             if clean:
                 if self.emitted and self.last_source != key and not self.emitted[-1].isspace() and not clean[0].isspace():
                     clean = " " + clean

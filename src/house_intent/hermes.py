@@ -14,6 +14,7 @@ import httpx
 
 from house_intent.streaming import ResponseStream, StreamError, TextSink, sse_events, bounded_lines
 from house_intent.config import REPO_ROOT, HermesSettings, LunaSettings, Settings
+from house_intent.speech_text import clean_for_speech
 from house_intent.luna import LunaClient, LunaError, LunaProfile, LunaReply, NullLuna, OpenAILuna, _sentence
 
 
@@ -121,12 +122,12 @@ class HermesClient:
                 from house_intent.streaming import terminal_text
                 text = terminal_text(data)
             else:
-                text = "".join(
+                text = clean_for_speech("".join(
                     part["text"] for item in data.get("output", [])
                     if item.get("type") == "message" and item.get("role") == "assistant"
                     and item.get("phase") != "commentary"
                     for part in item.get("content", []) if part.get("type") == "output_text"
-                ).strip()
+                )).strip()
             if not text.strip():
                 raise ValueError("empty answer")
             usage = data.get("usage") or {}
