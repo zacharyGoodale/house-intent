@@ -2,7 +2,7 @@
 from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from .client import VoiceClient, ServiceError, streaming_supported
+from .client import VoiceClient, ServiceError, eou_supported, streaming_supported
 
 DOMAIN = "house_intent"
 PLATFORMS = [Platform.CONVERSATION, Platform.STT, Platform.TTS]
@@ -49,6 +49,7 @@ async def async_setup_entry(hass, entry):
     if speech is not None:
         speech.supports_streaming = streaming
     entry.runtime_data = {"core": core, "speech": speech, "streaming_enabled": streaming,
+                          "eou_enabled": eou_supported(models),
                           "session_supported": core_models.get("session_contract_version") == 1}
     await hass.config_entries.async_forward_entry_setups(entry, entry_platforms(entry))
     entry.async_on_unload(entry.add_update_listener(async_update_options))

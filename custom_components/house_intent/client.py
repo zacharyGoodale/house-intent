@@ -13,6 +13,15 @@ import aiohttp
 
 
 _LOGGER = logging.getLogger(__name__)
+EOU_PATH = "/v1/audio/eou"
+EOU_FRAME = 1024  # 32 ms at 16 kHz, signed PCM16
+
+
+def eou_supported(models):
+    caps = models.get("capabilities") if isinstance(models, dict) else None
+    value = caps.get("eou") if isinstance(caps, dict) else None
+    return (isinstance(value, dict) and value.get("enabled") is True
+            and type(value.get("version")) is int and value["version"] == 1 and value.get("path") == EOU_PATH)
 
 
 class ServiceError(Exception):
@@ -127,6 +136,24 @@ class VoiceClient:
             except (aiohttp.ClientError, TimeoutError, ValueError, wave.Error, EOFError) as err:
                 raise ServiceError("Voice service unavailable or invalid response") from err
         raise ServiceError("Voice service is busy")
+
+    async def detect_end(self, frames, detected):
+        """Optional side channel. A failed or slow detector never ends a turn."""
+        try:
+            async with asyncio.timeout(65), self.open_speech_socket(EOU_PATH) as socket:
+                for number in range(1, 1876):
+                    frame = await frames.get()
+                    async with asyncio.timeout(0.5):
+                        await socket.send_bytes(frame)
+                        reply = await receive_json(socket)
+                    if (type(reply.get("frame")) is not int or reply["frame"] != number
+                            or type(reply.get("stop")) is not bool):
+                        return
+                    if reply["stop"]:
+                        detected.set_result(number * EOU_FRAME)
+                        return
+        except (ServiceError, aiohttp.ClientError, TimeoutError, OSError, ValueError, RuntimeError):
+            _LOGGER.debug("EOU unavailable, using Assist endpoint")
 
     async def transcribe(self, pcm):
         audio = pcm_wav(pcm)
@@ -322,7 +349,7 @@ class VoiceClient:
             raise ServiceError("Speech stream unavailable") from err
 
     @asynccontextmanager
-    async def open_speech_socket(self):
+    async def open_speech_socket(self, path="/v1/audio/speech/stream"):
         # ws_connect has no public allow_redirects option. Reject redirects at
         # its trace hook before following; borrow HA's pool without owning it.
         trace = aiohttp.TraceConfig()
@@ -333,7 +360,7 @@ class VoiceClient:
         trace.on_request_redirect.append(reject_redirect)
         async with aiohttp.ClientSession(connector=self.session.connector,
                 connector_owner=False, timeout=self.timeout, trace_configs=[trace]) as session:
-            async with session.ws_connect(self.url + "/v1/audio/speech/stream",
+            async with session.ws_connect(self.url + path,
                     headers=self.headers, ssl=self.ssl, max_msg_size=16384,
                     heartbeat=10, autoping=True) as socket:
                 yield socket

@@ -133,3 +133,21 @@ STT failure or cancellation. The speaker model warms before startup completes;
 /v1/models adds a speaker entry and keeps the existing streaming capabilities.
 See [enrollment and calibration](speech-speakers.md) for profile creation,
 thresholds, and downstream integration limits.
+
+## Optional endpoint hint v1
+
+An authenticated `GET /v1/models` may advertise `capabilities.eou` with `enabled: true`,
+`version: 1` and `path: "/v1/audio/eou"`. Connect once per turn using WSS with the same
+bearer header and TLS checks as speech streaming. Redirects, browser origins and query strings
+are forbidden. Only one detector stream is admitted at a time, independently of the STT/TTS worker.
+
+Send binary 1,024-byte mono PCM16 little-endian frames at 16 kHz (32 ms). Wait for one JSON
+reply per frame, e.g. `{"frame":1,"stop":false}`. Frame numbers start at 1. A true stop
+ends the stream. A stream is bounded to 1,875 frames with a five-second idle timeout.
+The gate starts after speech probability reaches 0.5. After three consecutive frames below
+0.1, further quiet frames are zeroed until activity resumes. Gated audio feeds the detector in
+80 ms blocks, with no extra debounce. The client keeps the original PCM. It ignores stale
+hints more than 160 ms behind the capture, abandons detection if the queue fills or replies
+stall, and closes the stream when Assist ends. It then sends the original buffered recording
+once via the standard transcription endpoint. No transcript, credentials or audio contents are
+logged by the detector.

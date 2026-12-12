@@ -342,3 +342,57 @@ async def test_config_flow_accepts_missing_speech_but_validates_given_speech(mod
     assert plain['errors'] == {'base': 'invalid_config'}
     ok = await flow.async_step_user({**core, 'speech_url': 'https://speech.example', 'speech_key': 'y' * 32})
     assert ok['data']['speech_url'] == 'https://speech.example'
+
+
+@pytest.mark.parametrize("mode", ["stop", "disconnect", "stale", "silent"])
+async def test_optional_eou_preserves_original_pcm_and_submits_once(modules, mode):
+    import asyncio
+    from contextlib import asynccontextmanager
+    import json
+    client = modules["client"]
+    sent, recordings = [], []
+    signal = asyncio.Event()
+
+    class Socket:
+        async def send_bytes(self, data):
+            sent.append(data)
+
+        async def receive(self):
+            if mode == "silent":
+                await asyncio.Future()
+            if mode == "disconnect":
+                raise OSError
+            if len(sent) == 3:
+                signal.set()
+            return SimpleNamespace(type=client.aiohttp.WSMsgType.TEXT, data=json.dumps(
+                {"frame": len(sent), "stop": len(sent) == 3}))
+
+    class Remote:
+        detect_end = client.VoiceClient.detect_end
+
+        @asynccontextmanager
+        async def open_speech_socket(self, path):
+            assert path == "/v1/audio/eou"
+            yield Socket()
+
+        async def transcribe(self, pcm):
+            recordings.append(pcm)
+            return client.Transcript("Lights", "riley")
+
+    entry = SimpleNamespace(entry_id="entry", runtime_data={"speech": Remote(), "eou_enabled": True})
+    entity = modules["stt"].JevSTT(entry)
+    entity.check_metadata = lambda metadata: True
+    audio = b"".join(bytes([n]) * 1024 for n in range(12))
+
+    async def stream():
+        yield audio[:3072]
+        if mode in ("stop", "stale"):
+            await asyncio.wait_for(signal.wait(), 1)
+        else:
+            await asyncio.sleep(.01)
+        yield audio[3072:10240 if mode == "stale" else 3392]
+        yield audio[10240 if mode == "stale" else 3392:]
+
+    result = await entity.async_process_audio_stream(None, stream())
+    assert result.text.speaker_id == "riley"
+    assert recordings == [audio[:3392] if mode == "stop" else audio]

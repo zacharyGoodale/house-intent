@@ -195,3 +195,57 @@ The report separates cancellations, errors and fallback attempts from successful
 Transcription time includes WAV preparation. Speaker wait measures only the additional time after
 transcription finishes. Worker totals exclude microphone capture, end-of-speech detection and upload.
 The timing records contain no audio, text, speaker identifiers or credentials.
+
+## Trial of noise-gated end-of-utterance detection
+
+The optional detector can end a recording before Home Assistant's **Finished speaking detection**
+timeout. Keep the satellite on **Default**. Assist continues to apply its own timeout while a
+separate authenticated WebSocket sends microphone audio to the Mac. Parakeet v3 still transcribes
+the original recording once, through the point where listening stops. Speaker matching uses that
+same recording. The noise gate affects only the detector. The detector never sends text to Jev.
+
+**Risk of cutting off a request.** A pause before a qualification such as “except the bedroom”
+can drop that qualification. In a replay of 188 nonempty clips the gate stopped 67 early.
+Parakeet v3 produced 51 matching and 16 changed transcripts on those clips. Nine had at least
+two fewer words. Median savings across all clips were zero. See the [offline benchmark](../scripts/eou/README.md).
+This is an opt-in experiment for short commands. Leave it off if missing a later clause would
+change an action in an unacceptable way.
+
+### Enable on Apple silicon
+
+Use macOS 14 or newer with Swift 6.2+, the speech environment with Torch (provided by the
+`speech-speakers` extra), and the same macOS account that runs the service. From the project root:
+
+```sh
+swift build --package-path scripts/eou -c release
+mkdir -p .runtime
+curl -fsSL https://raw.githubusercontent.com/snakers4/silero-vad/master/src/silero_vad/data/silero_vad.jit -o .runtime/silero.jit
+echo '07b3e9d41c520f59db3ca3f38fb944eb87e641bc3108ba14254f062b3fd9b24a  .runtime/silero.jit' | shasum -a 256 -c -
+scripts/eou/.build/release/Probe --signal-only </dev/null
+```
+
+Verify the checksum and wait for the helper to report ready. Its first run downloads the
+FluidAudio 160 ms Core ML models. Set `SPEECH_EOU_HELPER` and `SPEECH_EOU_SILERO` in
+`~/.config/house-intent/speech.env` to the absolute paths of the built executable and verified
+weights. Restart the speech service, then install the updated Home Assistant integration and
+restart Home Assistant. On later configuration changes just reload its House Intent entry after
+restarting speech. The authenticated models endpoint reports `capabilities.eou.enabled`.
+This feature is independent of the streamed reply toggle. The speech service records
+`eou_signal` with UTC time and audio duration when it sends a stop hint. A hint can arrive
+too late for Assist to use it.
+
+### Disable or troubleshoot
+
+Remove or comment out `SPEECH_EOU_HELPER`, restart the speech service, and reload the
+integration. This restores normal Assist endpoint detection. Missing models, a busy detector,
+a stale signal or an interrupted connection leave Assist listening normally. A cutoff that has
+already been accepted cannot be undone. To investigate one, note the time, room, what was said
+and which words the agent missed.
+
+### Future option: speculative transcription
+
+Use the signal to start a provisional transcription while Assist continues listening through the
+normal silence window. If speech resumes, discard that draft and transcribe the complete audio.
+Keep provisional text out of Jev, device actions, memory and confirmation handling. Compare drafts
+against complete recordings before enabling reuse, since changing even trailing audio can change
+the transcript. This alternative is not active in the trial.

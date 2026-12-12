@@ -14,6 +14,7 @@ import wave
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
+from . import eou
 from .engines import Engines, OutputTooLong
 from .streaming import register_streaming
 from .timing import elapsed_ms, timing
@@ -34,6 +35,8 @@ class Settings:
     tts_backend: str = "kokoro"
     tts_voice: str = "af_heart"
     streaming_enabled: bool = False
+    eou_helper: str = ""
+    eou_silero: str = ""
     speaker_profiles: str = ""
     speaker_threshold: float = 0.70
     speaker_margin: float = 0.10
@@ -88,6 +91,8 @@ class Settings:
                    tts_backend=tts_backend,
                    tts_voice=os.getenv("SPEECH_TTS_VOICE", "af_heart"),
                    streaming_enabled=os.getenv("SPEECH_STREAMING_ENABLED", "false").lower() == "true",
+                   eou_helper=os.getenv("SPEECH_EOU_HELPER", "").strip(),
+                   eou_silero=os.getenv("SPEECH_EOU_SILERO", "").strip(),
                    speaker_profiles=os.getenv("SPEECH_SPEAKER_PROFILES", ""),
                    speaker_threshold=float(os.getenv("SPEECH_SPEAKER_THRESHOLD", "0.70")),
                    speaker_margin=float(os.getenv("SPEECH_SPEAKER_MARGIN", "0.10")),
@@ -151,14 +156,19 @@ def create_app(settings=None, engines=None, speakers=None):
     speaker_executor = (ThreadPoolExecutor(max_workers=1, thread_name_prefix="speaker-cpu")
                         if speakers is not None else None)
     busy = False
+    detector = eou.Detector(settings) if settings.eou_helper else None
 
     @asynccontextmanager
     async def lifespan(app):
         try:
             if speaker_executor is not None:
                 await asyncio.get_running_loop().run_in_executor(speaker_executor, speakers.warmup)
+            if detector:
+                await detector.start()
             yield
         finally:
+            if detector:
+                await detector.close()
             # The MLX worker waits for its speaker future before removing the WAV.
             await streaming_shutdown()
             await asyncio.to_thread(executor.shutdown, wait=True)
@@ -168,6 +178,8 @@ def create_app(settings=None, engines=None, speakers=None):
     app = FastAPI(title="Mac mini speech", docs_url=None, redoc_url=None, openapi_url=None,
                   lifespan=lifespan)
     app.add_middleware(BodyLimit)
+    if detector:
+        app.add_api_websocket_route(eou.PATH, detector.socket)
 
     async def authorize(authorization: str | None = Header(default=None)):
         token = authorization[7:] if authorization and authorization.startswith("Bearer ") else ""
@@ -216,10 +228,12 @@ def create_app(settings=None, engines=None, speakers=None):
         if speakers is not None:
             data.append({"id": "speaker", "backend": "resemblyzer-cpu",
                          "model": "resemblyzer-0.1.4", "loaded": speakers.loaded})
-        return {"data": data, "capabilities": {"speech_stream": {
-            "enabled": settings.streaming_enabled and settings.tts_backend in STREAMING_BACKENDS,
-            "version": 1, "path": "/v1/audio/speech/stream",
-            "format": "pcm_s16le", "rate": 24000, "channels": 1}}}
+        return {"data": data, "capabilities": {
+            "eou": {"enabled": bool(detector and detector.available), "version": 1, "path": eou.PATH},
+            "speech_stream": {
+                "enabled": settings.streaming_enabled and settings.tts_backend in STREAMING_BACKENDS,
+                "version": 1, "path": "/v1/audio/speech/stream",
+                "format": "pcm_s16le", "rate": 24000, "channels": 1}}}
 
     @app.post("/v1/audio/transcriptions", dependencies=[Depends(authorize)])
     async def transcribe(file: UploadFile = File(), model: str = Form("stt")):

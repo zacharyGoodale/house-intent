@@ -337,6 +337,12 @@ SPEECH_TTS_VOICE=bm_daniel   # local fallback voice</code></pre>
         <p>When streaming is enabled and a question escalates to Hermes from a satellite with an announce-capable media player, the integration plays a short acknowledgement ("On it.", "One moment.") while Hermes works.</p>
       </div>
 
+      <h2 id="eou">Optional trial: finish listening sooner</h2>
+      <p>Parakeet EOU can signal when a command sounds complete. A noise gate filters a separate copy of the audio on the Mac. The regular recognizer transcribes the original recording once. Keep <strong>Finished speaking detection</strong> on <strong>Default</strong>. Home Assistant still ends the recording when the detector is unavailable or sends no timely signal.</p>
+      <div class="doc-warn"><p><strong>Pauses can end a request early.</strong> A later phrase such as “except the bedroom” may be lost. Of 188 nonempty test recordings, 67 ended earlier and 16 transcripts changed. Median time saved across all recordings was zero.</p></div>
+      <p>Follow the <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/speech.md#enable-on-apple-silicon">Mac setup instructions</a>. Set <code>SPEECH_EOU_HELPER</code> and <code>SPEECH_EOU_SILERO</code> to the executable and verified model paths. Restart speech and reload the updated integration. To turn the trial off, unset <code>SPEECH_EOU_HELPER</code> and repeat the restart and reload. Streamed replies have a separate setting.</p>
+      <p>A future option is speculative transcription. The agent could prepare a draft while continuing to listen, discard it when speech resumes, and wait for the full command before taking action. The trial currently stops listening on an accepted signal.</p>
+
       <h2 id="speaker-id">Optional: Speaker identification</h2>
       <p>When using the bundled speech service, you can run an optional CPU Resemblyzer model in parallel with STT to identify which enrolled household member spoke. The House Intent integration passes <code>speaker_id</code> along with the transcript so requests like "what's on my calendar" know who asked.</p>
       <div class="doc-warn">
@@ -364,9 +370,10 @@ SPEECH_SPEAKER_MARGIN=0.10</code></pre>
       <p>Any HTTPS server implementing the version 1 speech API can replace <code>house-intent-speech</code> (for example, a Linux GPU machine). Every <code>/v1/*</code> endpoint requires <code>Authorization: Bearer &lt;key&gt;</code> over verified TLS:</p>
       <ul>
         <li><code>GET /healthz</code>: unauthenticated liveness check returning <code>{"status":"ok"}</code>.</li>
-        <li><code>GET /v1/models</code>: lists <code>stt</code> and <code>tts</code> entries and optional <code>capabilities.speech_stream</code>.</li>
+        <li><code>GET /v1/models</code>: lists <code>stt</code> and <code>tts</code> entries and optional <code>capabilities.speech_stream</code> and <code>capabilities.eou</code>.</li>
         <li><code>POST /v1/audio/transcriptions</code>: multipart <code>file</code> (16 kHz mono signed PCM16 WAV, max 60 s / 2 MiB) returning <code>{"text":"..."}</code> and optional <code>speaker_id</code>.</li>
         <li><code>POST /v1/audio/speech</code>: JSON <code>{"input":"...","voice":"default","model":"tts","response_format":"wav"}</code> returning 24 kHz mono signed PCM16 <code>audio/wav</code>.</li>
+        <li><code>wss://.../v1/audio/eou</code> (opt-in): stop hints for 16 kHz PCM16 microphone audio.</li>
         <li><code>wss://.../v1/audio/speech/stream</code> (opt-in): phrase-credit WebSocket streaming 24 kHz PCM16 frames.</li>
       </ul>
       <p>See <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/speech-contract.md" target="_blank" rel="noopener noreferrer">docs/speech-contract.md</a> for the complete protocol specification and limits, or add a backend directly in <code>src/house_intent/speech/engines.py</code>.</p>
