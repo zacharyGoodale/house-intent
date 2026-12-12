@@ -267,3 +267,41 @@ async def test_relaxed_whitespace_only_transcript_is_not_a_successful_answer(mon
     with pytest.raises(LunaError, match="invalid or empty answer") as error:
         await client.answer("Synthetic question", previous_response_id=None, on_text=sink, **CONTEXT)
     assert error.value.retry_safe is False
+
+
+async def test_astra_wire_audio_stays_out_of_history(monkeypatch):
+    import base64
+    import io
+    import runpy
+    import wave
+    from types import SimpleNamespace
+
+    adapter = runpy.run_path(str(Path(__file__).parents[2] / "deploy/hermes/voice.py"))
+    monkeypatch.setenv("HERMES_API_KEY", "test")
+    requests = []
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, json={"id": "r1", "output": [
+            {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Hello."}]}]})
+
+    settings = HermesSettings(base_url="https://example.test/v1", voice_mode="astra")
+    client = HermesClient(settings, LunaSettings(), transport=httpx.MockTransport(respond))
+    pcm = bytes(range(256)) * 100
+    await client.answer("Hi", pcm16=base64.b64encode(pcm).decode(), previous_response_id=None, **CONTEXT)
+    await client.answer("Again", previous_response_id="r1", **CONTEXT)
+    assert requests[1]["input"] == "Again" and requests[1]["model"] == settings.model
+    text, audio = adapter["decode_voice"](requests[0])
+    assert text == "Hi"
+    with wave.open(io.BytesIO(base64.b64decode(audio.split(",")[1]))) as f:
+        assert f.getparams()[:3] == (1, 2, 16000)
+        assert f.readframes(f.getnframes()) == pcm
+    agent = SimpleNamespace(house_audio=audio, provider="openai-codex", _is_codex_backend=lambda: True)
+    history = [{"role": "user", "content": "before"}, {"role": "user", "content": text}]
+    data = {"input": history, "model": requests[0]["model"], **requests[0]["model_options"]}
+    adapter["attach_voice"](agent, data)
+    assert data["input"][1]["content"][-1]["audio_url"] == audio
+    assert data["input"][0] == history[0] and history[1]["content"] == "Hi"
+    data["model"] = "gpt-6-luna"
+    with pytest.raises(ValueError):
+        adapter["attach_voice"](agent, data)

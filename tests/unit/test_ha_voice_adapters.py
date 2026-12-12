@@ -406,3 +406,35 @@ async def test_optional_eou_preserves_original_pcm_and_submits_once(modules, mod
     assert "Lights" not in message and "riley" not in message
     if mode == "stop":
         assert metrics["signal_ms"] == 96 and metrics["lag_ms"] == 10
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+async def test_astra_audio_only_on_negotiated_voice_turn(modules, enabled):
+    import base64
+    sent = []
+
+    class Remote:
+        async def transcribe(self, pcm):
+            return modules["client"].Transcript("Hello", "riley")
+
+        async def request(self, path, **kwargs):
+            sent.append(kwargs["json"])
+            return {"request_id": "req", "outcome": "answered", "response_mode": "speech", "reply": "Hi"}
+
+    async def stream():
+        yield bytes(32000)
+
+    entry = SimpleNamespace(entry_id="entry", runtime_data={
+        "speech": Remote(), "core": Remote(), "astra_audio": enabled})
+    stt = modules["stt"].JevSTT(entry)
+    stt.check_metadata = lambda metadata: True
+    text = (await stt.async_process_audio_stream(None, stream())).text
+    entity = modules["conversation"].JevConversation(entry)
+    user = SimpleNamespace(text=text, context=SimpleNamespace(user_id="user1"),
+                           conversation_id="shared", device_id=None, language="en", agent_id="conversation.jev")
+    await entity.async_process(user)
+    assert sent[0].get("pcm16") == (base64.b64encode(bytes(32000)).decode() if enabled else None)
+    assert text.pcm is None
+    assert sent[0]["speaker_id"] == "riley"
+    await entity.async_process(user)
+    assert "pcm16" not in sent[1]

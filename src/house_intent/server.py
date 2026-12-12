@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import asyncio
 import hmac
 import json
@@ -26,27 +27,44 @@ class UserRuntime:
         self.gate = asyncio.Lock()
 
 
-def create_app(users: dict[str, UserRuntime], api_key: str) -> web.Application:
+def create_app(users: dict[str, UserRuntime], api_key: str, *, astra_audio: bool = False) -> web.Application:
     """Only the trusted HA custom component may assert user_id; never expose to browsers."""
     if len(api_key) < 32:
         raise ValueError("HOUSE_INTENT_BRIDGE_KEY must contain at least 32 characters")
+
+    max_pcm = 60 * 16000 * 2
+    encoded_limit = max_pcm * 4 // 3
 
     @web.middleware
     async def authenticate(request, handler):
         if not hmac.compare_digest(request.headers.get("Authorization", "").encode("utf-8"), ("Bearer " + api_key).encode("utf-8")):
             raise web.HTTPUnauthorized()
+        if astra_audio and request.path in ("/v1/conversation", "/v1/conversation/stream"):
+            request = request.clone(client_max_size=encoded_limit + 16384)
         return await handler(request)
 
     app = web.Application(middlewares=[authenticate], client_max_size=16384)
 
     async def models(request):
-        return web.json_response({"data": [{"id": "jev", "loaded": bool(users)}], "contract_version": 1, "stream_contract_version": 1, "session_contract_version": 1})
+        return web.json_response({"hermes_voice": "astra" if astra_audio else "text", "data": [{"id": "jev", "loaded": bool(users)}], "contract_version": 1, "stream_contract_version": 1, "session_contract_version": 1})
 
     async def validate(request):
         try:
             data = await request.json()
         except (ValueError, UnicodeError):
             raise web.HTTPBadRequest(text="Invalid JSON") from None
+        pcm = data.pop("pcm16", None) if astra_audio and isinstance(data, dict) else None
+        if pcm is not None:
+            if not isinstance(pcm, str) or not 0 < len(pcm) <= encoded_limit:
+                raise web.HTTPBadRequest(text="Invalid PCM length")
+            try:
+                size = len(base64.b64decode(pcm, validate=True))
+            except ValueError:
+                raise web.HTTPBadRequest(text="Invalid PCM encoding") from None
+            if not size or size % 2:
+                raise web.HTTPBadRequest(text="Invalid voice payload")
+        if astra_audio and len(json.dumps(data, ensure_ascii=False).encode()) >= 16384:
+            raise web.HTTPBadRequest(text="Conversation metadata too large")
         if not isinstance(data, dict) or set(data) - {"text", "user_id", "conversation_id", "speaker_area", "speaker_id", "routing_events", "device_id"}:
             raise web.HTTPBadRequest(text="Invalid conversation fields")
         if type(data.get("routing_events", False)) is not bool:
@@ -72,7 +90,7 @@ def create_app(users: dict[str, UserRuntime], api_key: str) -> web.Application:
             raise web.HTTPBadRequest(text="Invalid speaker ID")
         runtime = users[uid]
         person = speaker_id if "speaker_id" in data else runtime.person
-        return text, cid, area, runtime, person, data.get("routing_events", False), device_id
+        return text, cid, area, runtime, person, data.get("routing_events", False), device_id, pcm
 
     def result_data(result, runtime, cid):
         trace = getattr(getattr(result, "debug", None), "luna", None)
@@ -83,18 +101,19 @@ def create_app(users: dict[str, UserRuntime], api_key: str) -> web.Application:
                 "outcome": str(result.outcome), "response_mode": str(result.response_mode), "reply": result.reply}
 
     async def converse(request):
-        text, cid, area, runtime, person, routing_events, device_id = await validate(request)
+        text, cid, area, runtime, person, routing_events, device_id, pcm = await validate(request)
         # Each user's entire core is independent. Same-user sessions serialized to avoid
         # competing pending confirmations; the trusted adapter may assert a speaker but never select a token.
         if runtime.gate.locked():
             raise web.HTTPTooManyRequests(headers={"Retry-After": "1"})
         async with runtime.gate:
             result = await runtime.core.handle(text, speaker_area=area, session_id=cid, person=person,
-                                               **({"device_id": device_id} if device_id else {}))
+                                               **({"device_id": device_id} if device_id else {}),
+                                               **({"pcm16": pcm} if pcm else {}))
         return web.json_response(result_data(result, runtime, cid))
 
     async def converse_stream(request):
-        text, cid, area, runtime, person, routing_events, device_id = await validate(request)
+        text, cid, area, runtime, person, routing_events, device_id, pcm = await validate(request)
         if runtime.gate.locked():
             raise web.HTTPTooManyRequests(headers={"Retry-After": "1"})
         await runtime.gate.acquire()
@@ -119,7 +138,8 @@ def create_app(users: dict[str, UserRuntime], api_key: str) -> web.Application:
                     result = await runtime.core.handle(text, speaker_area=area, session_id=cid,
                                                       person=person, on_text=on_text,
                                                       **({"on_agent": on_agent} if routing_events else {}),
-                                                      **({"device_id": device_id} if device_id else {}))
+                                                      **({"device_id": device_id} if device_id else {}),
+                                                      **({"pcm16": pcm} if pcm else {}))
                 if not result.reply.startswith(emitted):
                     await enqueue("error", {"message": "Response changed after streaming began"})
                 else:
@@ -257,7 +277,8 @@ async def build_app(args):
                 if mcp_key == key or mcp_key in mcp_keys:
                     raise ValueError("Each MCP key must be unique and differ from HOUSE_INTENT_BRIDGE_KEY")
                 mcp_keys[mcp_key] = users[uid]
-        app = create_app(users, key)
+        app = create_app(users, key, astra_audio=(args.fallback == "hermes" and not args.no_llm
+                                                     and settings.hermes.voice_mode == "astra"))
         mcp_app = create_mcp_app(mcp_keys) if mcp_keys else None
     except BaseException:
         for resource in reversed(resources):

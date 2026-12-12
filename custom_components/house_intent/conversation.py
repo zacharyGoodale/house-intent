@@ -1,4 +1,5 @@
 """Conversation adapter using HA users or explicitly authorized satellites."""
+import base64
 import json
 import logging
 import random
@@ -103,6 +104,9 @@ class JevConversation(conversation.ConversationEntity):
             }
             if isinstance(user_input.text, Transcript):
                 payload["speaker_id"] = user_input.text.speaker_id
+                pcm, user_input.text.pcm = user_input.text.pcm, None
+                if pcm and self.entry.runtime_data.get("astra_audio") is True:
+                    payload["pcm16"] = base64.b64encode(pcm).decode("ascii")
             elif not user_input.context.user_id:
                 # Satellite authorization selects HA permissions, never a speaker.
                 payload["speaker_id"] = None

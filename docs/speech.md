@@ -270,3 +270,5 @@ normal silence window. If speech resumes, discard that draft and transcribe the 
 Keep provisional text out of Jev, device actions, memory and confirmation handling. Compare drafts
 against complete recordings before enabling reuse, since changing even trailing audio can change
 the transcript. This alternative is not active in the trial.
+
+See the [optional Hermes audio adapter and compact catalog](hermes-voice.md) for the Astra trial, privacy boundaries and rollback.

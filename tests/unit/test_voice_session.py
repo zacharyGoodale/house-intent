@@ -128,3 +128,27 @@ async def test_date_and_time_are_answered_from_the_local_clock(text, intent, exp
 def test_clock_reply_formats():
     assert render("Q_TIME", {"now": datetime(2026, 3, 3, 14, 0)}) == "It's 2:00 PM."
     assert render("Q_DATE", {"now": datetime(2026, 12, 25, 8, 0)}) == "It's Friday, December 25, 2026."
+
+
+async def test_audio_bridge_contract_and_validation(bridge, monkeypatch):
+    import base64
+    client, core, _ = bridge
+    audio = base64.b64encode(bytes(32000)).decode()
+    assert (await client.post("/v1/conversation", json=payload(pcm16="AAAA"), headers=AUTH)).status == 400
+    seen = []
+    original = core.handle
+
+    async def spy(text, **kwargs):
+        seen.append(kwargs.pop("pcm16", None))
+        return await original(text, **kwargs)
+
+    monkeypatch.setattr(core, "handle", spy)
+    async with TestClient(TestServer(create_app({"u1": UserRuntime(core)}, KEY, astra_audio=True))) as c:
+        assert (await (await c.get("/v1/models", headers=AUTH)).json())["hermes_voice"] == "astra"
+        for bad in ["", "!", "AAAA", 12]:
+            assert (await c.post("/v1/conversation", json=payload(pcm16=bad), headers=AUTH)).status == 400
+        for path in ["/v1/conversation", "/v1/conversation/stream"]:
+            r = await c.post(path, json=payload(pcm16=audio), headers=AUTH)
+            assert r.status == 200
+            assert audio not in await r.text()
+        assert seen == [audio, audio]

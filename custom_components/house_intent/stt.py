@@ -5,7 +5,7 @@ import logging
 from time import perf_counter
 
 from homeassistant.components import stt
-from .client import EOU_FRAME, ServiceError
+from .client import EOU_FRAME, ServiceError, Transcript
 
 
 _TIMING = logging.getLogger("custom_components.house_intent.timing")
@@ -22,6 +22,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class JevSTT(stt.SpeechToTextEntity):
     def __init__(self, entry):
         self.client = entry.runtime_data["speech"]
+        self.astra_audio = entry.runtime_data.get("astra_audio") is True
         self.eou_enabled = entry.runtime_data.get("eou_enabled") is True
         self._attr_name = "House Intent speech-to-text"
         self._attr_unique_id = entry.entry_id + "-stt"
@@ -111,6 +112,8 @@ class JevSTT(stt.SpeechToTextEntity):
                 text = await self.client.transcribe(audio)
             finally:
                 metrics["stt_ms"] = elapsed_ms(start)
+            if self.astra_audio and isinstance(text, Transcript) and text.strip():
+                text.pcm = audio
             metrics.update(status="ok", words=len(text.split()))
             return stt.SpeechResult(text, stt.SpeechResultState.SUCCESS)
         except asyncio.CancelledError:

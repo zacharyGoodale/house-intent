@@ -61,12 +61,15 @@ class HermesSettings:
     model: str = "hermes-agent"
     timeout_s: float = 300.0
     conversation_idle_s: float = 30.0
+    voice_mode: str = "text"
     # Configure actual provider prices; zero means unpriced, not free.
     input_per_m: float = 0.0
     cached_per_m: float = 0.0
     output_per_m: float = 0.0
 
     def __post_init__(self) -> None:
+        if self.voice_mode not in ("text", "astra"):
+            raise ConfigError("hermes.voice_mode must be text or astra")
         if not isinstance(self.relaxed_streaming, bool):
             raise ConfigError("hermes.relaxed_streaming must be a boolean")
 

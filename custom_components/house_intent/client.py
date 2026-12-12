@@ -37,6 +37,7 @@ class Transcript(str):
 
     def __new__(cls, text, speaker_id=None):
         value = super().__new__(cls, text)
+        value.pcm = None
         value.speaker_id = (speaker_id if isinstance(speaker_id, str)
             and 0 < len(speaker_id) <= 128 and speaker_id == speaker_id.strip() else None)
         return value

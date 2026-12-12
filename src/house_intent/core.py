@@ -122,7 +122,7 @@ class Core:
     # ------------------------------------------------------------------------------------------
     async def handle(self, text: str, speaker_area: str | None = None, session_id: str | None = None,
                      person: str | None = None, on_text: TextSink | None = None, on_agent: TextSink | None = None,
-                     device_id: str | None = None) -> Result:
+                     device_id: str | None = None, pcm16: str | None = None) -> Result:
         """`person` is a configured person id (config/people.toml) when the speaker is known, else None."""
         t0 = time.perf_counter()
         timings: dict[str, float] = {}
@@ -131,6 +131,7 @@ class Core:
         speaker = self.settings.person(person)
         run = _Run(self, request_id, text, speaker_area, area_id, session_id, t0, timings, speaker)
         run.device_id = device_id
+        run.pcm16 = pcm16
         run.on_text = on_text
         run.on_agent = on_agent
         try:
@@ -148,6 +149,7 @@ class _Run:
     def __init__(self, core: Core, request_id: str, text: str, speaker_area: str | None, area_id: str | None,
                  session_id: str | None, t0: float, timings: dict[str, float], person: Person | None = None) -> None:
         self.device_id = None
+        self.pcm16: str | None = None
         self.on_text: TextSink | None = None
         self.on_agent: TextSink | None = None
         self.core = core
@@ -470,6 +472,8 @@ class _Run:
         s = core.settings
         try:
             stream_kwargs = {"on_text": self.on_text} if self.on_text is not None else {}
+            if self.pcm16 and getattr(core.luna, "sticky_conversation", False):
+                stream_kwargs["pcm16"] = self.pcm16
             if self.on_agent:
                 if getattr(core.luna, "sticky_conversation", False):
                     stream_kwargs["on_agent"] = self.on_agent

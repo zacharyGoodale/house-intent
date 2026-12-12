@@ -49,6 +49,7 @@ async def async_setup_entry(hass, entry):
     if speech is not None:
         speech.supports_streaming = streaming
     entry.runtime_data = {"core": core, "speech": speech, "streaming_enabled": streaming,
+                          "astra_audio": core_models.get("hermes_voice") == "astra",
                           "eou_enabled": eou_supported(models),
                           "session_supported": core_models.get("session_contract_version") == 1}
     await hass.config_entries.async_forward_entry_setups(entry, entry_platforms(entry))
