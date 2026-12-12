@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from .engines import Engines, OutputTooLong
 from .streaming import register_streaming
+from .timing import elapsed_ms, timing
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_BODY = 3 * 1024 * 1024
@@ -243,6 +244,11 @@ def create_app(settings=None, engines=None, speakers=None):
             raise HTTPException(400, "Invalid PCM WAV")
         # Worker owns lifetime: cancellation must not delete an in-flight input file.
         def infer():
+            with timing("stt", settings.stt_backend) as (start, fields):
+                fields["audio_ms"] = round(frames / 16)
+                return transcribe_file(start, fields)
+
+        def transcribe_file(start, fields):
             with tempfile.TemporaryDirectory(prefix="speech-") as directory:
                 path = Path(directory) / "input.wav"
                 path.write_bytes(data)
@@ -253,6 +259,7 @@ def create_app(settings=None, engines=None, speakers=None):
                 try:
                     text = engines.transcribe(str(path))
                 finally:
+                    fields["transcription_ms"] = elapsed_ms(start)
                     # Join even when STT fails or the HTTP caller disconnects.
                     if speaker_future is not None:
                         try:
@@ -260,6 +267,7 @@ def create_app(settings=None, engines=None, speakers=None):
                         except Exception as exc:
                             logging.getLogger(__name__).warning(
                                 "Speaker identification failed: %s", type(exc).__name__)
+                        fields["speaker_wait_ms"] = round(elapsed_ms(start) - fields["transcription_ms"], 2)
                     if captures is not None:
                         try:
                             captures.save(data, text if isinstance(text, str) else None,

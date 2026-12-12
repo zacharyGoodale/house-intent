@@ -132,3 +132,26 @@ def test_cancelled_engine_never_loads_or_advances_next_segment(monkeypatch):
     assert list(chunks) == []
     assert entered == [1]
     assert closed == [True]
+
+
+def test_parakeet_uses_validated_pcm_without_subprocess(monkeypatch, tmp_path):
+    mlx = ModuleType("mlx")
+    mlx.core = SimpleNamespace(array=np.array, float32=np.float32)
+    monkeypatch.setitem(sys.modules, "mlx", mlx)
+    monkeypatch.setitem(sys.modules, "mlx.core", mlx.core)
+    audio = ModuleType("parakeet_mlx.audio")
+    audio.get_logmel = lambda values, config: values
+    monkeypatch.setitem(sys.modules, "parakeet_mlx.audio", audio)
+    path = tmp_path / "input.wav"
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(np.array([-32768, 0, 16384, 32767], dtype="<i2").tobytes())
+
+    def generate(samples):
+        np.testing.assert_array_equal(samples, [-1, 0, 0.5, 32767 / 32768])
+        return [SimpleNamespace(text="hello")]
+
+    engine = Engines(Settings(("x" * 40,)))
+    engine.stt = SimpleNamespace(preprocessor_config=SimpleNamespace(sample_rate=16000, hop_length=4),
+                                 generate=generate)
+    assert engine.transcribe(path) == "hello"

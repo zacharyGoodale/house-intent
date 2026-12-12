@@ -103,3 +103,16 @@ def test_engine_output_contract():
         assert client.post("/v1/audio/speech", headers=HEADERS, json={"input": "Hello"}).status_code == 503
         assert client.post("/v1/audio/transcriptions", headers=HEADERS,
                            files={"file": ("input.wav", wav_bytes())}).status_code == 503
+
+
+def test_stt_timing_is_metadata_only(client, caplog):
+    import json
+    caplog.set_level("INFO", logger="house_intent.speech.timing")
+    result = client.post("/v1/audio/transcriptions", headers=HEADERS,
+                         files={"file": ("private.wav", wav_bytes(), "audio/wav")})
+    assert result.status_code == 200
+    entry, = [json.loads(m.removeprefix("speech_timing ")) for m in caplog.messages
+              if m.startswith("speech_timing ")]
+    assert entry["audio_ms"] == 100 and entry["operation"] == "stt"
+    assert 0 <= entry["transcription_ms"] <= entry["total_ms"]
+    assert all(value not in caplog.text for value in ("private.wav", TOKEN, result.json()["text"]))

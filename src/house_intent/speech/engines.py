@@ -4,6 +4,8 @@ import logging
 import wave
 import numpy as np
 
+from .timing import elapsed_ms, timing
+
 _LOGGER = logging.getLogger(__name__)
 ELEVENLABS_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice}/stream"
 MAX_SAMPLES = 24000 * 120
@@ -33,7 +35,20 @@ class Engines:
             if self.stt is None:
                 from parakeet_mlx import from_pretrained
                 self.stt = from_pretrained(self.settings.stt_model)
-            return self.stt.transcribe(path).text
+            # The API already validated 16 kHz mono PCM16. Parakeet's file loader
+            # launches FFmpeg to obtain the same samples on every request.
+            config = getattr(self.stt, "preprocessor_config", None)
+            if getattr(config, "sample_rate", None) != 16000:
+                return self.stt.transcribe(path).text
+            import mlx.core as mx
+            from parakeet_mlx.audio import get_logmel
+            with wave.open(str(path), "rb") as wav:
+                pcm = wav.readframes(wav.getnframes())
+            samples = np.frombuffer(pcm, dtype="<i2")
+            if len(samples) < config.hop_length:
+                raise ValueError("Too few audio samples for Parakeet")
+            audio = mx.array(samples).astype(mx.float32) / 32768.0
+            return self.stt.generate(get_logmel(audio, config))[0].text
         if self.settings.stt_backend == "whisper":
             import mlx_whisper
             result = mlx_whisper.transcribe(path, path_or_hf_repo=self.settings.stt_model)
@@ -45,6 +60,17 @@ class Engines:
         """Yield PCM on the inference thread; cancellation takes effect between yields."""
         if cancelled is not None and cancelled.is_set():
             return
+        with timing("tts", self.settings.tts_backend) as (start, fields):
+            fields["fallback"] = False
+            fields["first_audio_ms"] = None
+            for chunk in self._synthesize(text, cancelled, fields, start):
+                if fields["first_audio_ms"] is None:
+                    fields["first_audio_ms"] = elapsed_ms(start)
+                yield chunk
+            if cancelled is not None and cancelled.is_set():
+                fields["status"] = "cancelled"
+
+    def _synthesize(self, text, cancelled, fields, start):
         if self.settings.tts_backend != "elevenlabs":
             yield from self._local_chunks(text, cancelled, self.settings.tts_backend)
             return
@@ -60,6 +86,7 @@ class Engines:
             # Audio already played cannot be spliced with another voice; fail the reply.
             if emitted:
                 raise
+            fields.update(fallback=True, fallback_at_ms=elapsed_ms(start))
             _LOGGER.warning("ElevenLabs unavailable (%s); using local Kokoro voice", _describe(exc))
         yield from self._local_chunks(text, cancelled, "kokoro")
 

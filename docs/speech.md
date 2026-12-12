@@ -181,3 +181,17 @@ The engines in `src/house_intent/speech/engines.py` are small; adding a backend 
 - **Memory pressure on a 16 GB Mac.** Keep one service with one worker, and don't run a large local LLM beside it. A stuck GPU job needs a service restart.
 
 The service logs no audio, transcripts or keys, and deletes each uploaded WAV after transcribing it. Optional command captures stay in `.runtime/captures/` with owner-only permissions; see [speaker identification](speech-speakers.md).
+
+### Measuring speech latency
+
+Run `python3 scripts/speech_latency.py logs/speech-error.log` in the speech checkout.
+The CLI writes one UTC `speech_timing` record per transcription or synthesized phrase to stderr.
+A streamed answer can contain multiple phrases. Each ElevenLabs phrase is one provider attempt.
+First audio measures the interval from synthesis start to the first usable PCM chunk on the speech
+host. It excludes the conversation agent, satellite buffering and playback. Total synthesis time
+can include downstream backpressure. Successful fallback timing includes the failed cloud attempt.
+The report separates cancellations, errors and fallback attempts from successful provider timings.
+
+Transcription time includes WAV preparation. Speaker wait measures only the additional time after
+transcription finishes. Worker totals exclude microphone capture, end-of-speech detection and upload.
+The timing records contain no audio, text, speaker identifiers or credentials.

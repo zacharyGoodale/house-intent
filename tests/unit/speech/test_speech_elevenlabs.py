@@ -166,3 +166,40 @@ def test_models_advertise_streaming_for_cloud_backend():
     tts = [m for m in body["data"] if m["id"] == "tts"][0]
     assert tts["loaded"] is True and tts["backend"] == "elevenlabs"
     assert body["capabilities"]["speech_stream"]["enabled"] is True
+
+
+@pytest.mark.parametrize("status", [200, 429])
+def test_phrase_timing_includes_first_audio_and_fallback(status, caplog, kokoro):
+    caplog.set_level("INFO", logger="house_intent.speech.timing")
+    client = mock_client(lambda r: httpx.Response(status, content=b"\0\0"))
+    engine = Engines(cloud_settings(), http_client=client)
+    assert engine.synthesize("private phrase")
+    entries = [json.loads(m.removeprefix("speech_timing ")) for m in caplog.messages
+               if m.startswith("speech_timing ")]
+    entry, = entries
+    assert entry["backend"] == "elevenlabs" and entry["status"] == "ok"
+    assert entry["fallback"] == (status == 429)
+    assert 0 <= entry.get("fallback_at_ms", 0) <= entry["first_audio_ms"] <= entry["total_ms"]
+    assert all(value not in caplog.text for value in ("private phrase", "el-secret", "Voice123"))
+
+
+def test_abandoned_phrase_is_not_counted_as_success(caplog):
+    caplog.set_level("INFO", logger="house_intent.speech.timing")
+    engine = Engines(cloud_settings(), http_client=mock_client(lambda r: httpx.Response(200, content=b"\0\0")))
+    chunks = engine.synthesize_chunks("private phrase")
+    next(chunks)
+    chunks.close()
+    assert '"status":"cancelled"' in caplog.text
+
+
+def test_latency_report_separates_cloud_fallback_and_errors(capsys):
+    from scripts.speech_latency import report
+    common = dict(backend="elevenlabs", status="ok", fallback=False)
+    report([{**common, "first_audio_ms": 100}, {**common, "first_audio_ms": 200},
+            {**common, "first_audio_ms": 1200, "fallback": True},
+            {**common, "first_audio_ms": 20, "status": "error"},
+            {**common, "first_audio_ms": None, "status": "cancelled"}])
+    output = capsys.readouterr().out
+    assert "errors 1  cancelled 1" in output
+    assert "fallback attempts 1/5 (20.0%)" in output
+    assert "first_audio_ms (n=2)  median 150.0 ms  p95 200.0 ms" in output
