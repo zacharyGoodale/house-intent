@@ -196,6 +196,27 @@ Transcription time includes WAV preparation. Speaker wait measures only the addi
 transcription finishes. Worker totals exclude microphone capture, end-of-speech detection and upload.
 The timing records contain no audio, text, speaker identifiers or credentials.
 
+For Home Assistant capture timing, merge the following into `configuration.yaml` and restart HA.
+
+```yaml
+logger:
+  logs:
+    custom_components.house_intent.timing: info
+```
+
+Each STT request emits one `voice_capture` JSON record in the HA log. Check
+`docker logs --timestamps --since 24h homeassistant 2>&1 | grep voice_capture`.
+Compare `capture_ms` (wall time), `audio_ms` (original PCM duration) and `stt_ms` (transcription round trip).
+The record includes status and, on success, word count. It omits text, audio and identity.
+An `eou` endpoint means HA accepted a signal at audio position `signal_ms` and
+kept another `lag_ms` of original audio. `assist` means normal completion with no signal.
+Other values explain fallback, including disabled detection, stale or late signals,
+backlog, timeout, HTTP refusal, invalid replies and disconnects.
+Compare timestamps with Assist pipeline traces for intent and playback stages and
+Mac timing records for provider latency. Early stopping leaves the remainder unheard,
+so these metrics alone cannot verify a cutoff or measure the time saved on a live turn.
+
+
 ## Trial of noise-gated end-of-utterance detection
 
 The optional detector can end a recording before Home Assistant's **Finished speaking detection**

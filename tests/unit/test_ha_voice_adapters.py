@@ -345,7 +345,8 @@ async def test_config_flow_accepts_missing_speech_but_validates_given_speech(mod
 
 
 @pytest.mark.parametrize("mode", ["stop", "disconnect", "stale", "silent"])
-async def test_optional_eou_preserves_original_pcm_and_submits_once(modules, mode):
+async def test_optional_eou_preserves_original_pcm_and_submits_once(modules, mode, caplog):
+    caplog.set_level("INFO", logger="custom_components.house_intent.timing")
     import asyncio
     from contextlib import asynccontextmanager
     import json
@@ -396,3 +397,12 @@ async def test_optional_eou_preserves_original_pcm_and_submits_once(modules, mod
     result = await entity.async_process_audio_stream(None, stream())
     assert result.text.speaker_id == "riley"
     assert recordings == [audio[:3392] if mode == "stop" else audio]
+    message, = [r.message for r in caplog.records if r.message.startswith("voice_capture ")]
+    metrics = json.loads(message.split(" ", 1)[1])
+    assert metrics["endpoint"] == {"stop": "eou", "silent": "assist"}.get(mode, mode)
+    assert metrics["audio_ms"] == len(recordings[0]) / 32
+    assert metrics["capture_ms"] >= 0 and metrics["stt_ms"] >= 0
+    assert metrics["status"] == "ok" and metrics["words"] == 1
+    assert "Lights" not in message and "riley" not in message
+    if mode == "stop":
+        assert metrics["signal_ms"] == 96 and metrics["lag_ms"] == 10

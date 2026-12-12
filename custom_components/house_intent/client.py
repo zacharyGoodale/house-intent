@@ -148,12 +148,16 @@ class VoiceClient:
                         reply = await receive_json(socket)
                     if (type(reply.get("frame")) is not int or reply["frame"] != number
                             or type(reply.get("stop")) is not bool):
-                        return
+                        return "invalid_reply"
                     if reply["stop"]:
                         detected.set_result(number * EOU_FRAME)
                         return
-        except (ServiceError, aiohttp.ClientError, TimeoutError, OSError, ValueError, RuntimeError):
-            _LOGGER.debug("EOU unavailable, using Assist endpoint")
+        except asyncio.TimeoutError:
+            return "timeout"
+        except aiohttp.WSServerHandshakeError as exc:
+            return f"http_{exc.status}"
+        except (ServiceError, aiohttp.ClientError, OSError, ValueError, RuntimeError):
+            return "disconnect"
 
     async def transcribe(self, pcm):
         audio = pcm_wav(pcm)
