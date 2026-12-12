@@ -129,8 +129,6 @@ class Core:
         request_id = uuid.uuid4().hex
         area_id = self.catalog.area_id_for(speaker_area)
         speaker = self.settings.person(person)
-        # A different speaker in the same conversation starts clean, keeping only the voice lease/mode.
-        self.sessions.bind_person(session_id, speaker.id if speaker else None)
         run = _Run(self, request_id, text, speaker_area, area_id, session_id, t0, timings, speaker)
         run.device_id = device_id
         run.on_text = on_text
@@ -201,7 +199,7 @@ class _Run:
                          rule="hermes_explicit", use_luna=True),
                 snapshot, self._memory_view(now), now, start)
         if getattr(core.luna, "sticky_conversation", False) and schedules.parse(x.text) is None:
-            response_id = core.sessions.hermes_response(self.session_id, self.speaker.id if self.speaker else None)
+            response_id = core.sessions.hermes_response(self.session_id)
             if response_id or core.sessions.voice_mode(self.session_id) == "expert":
                 snapshot = core.sessions.snapshot(self.session_id)
                 self.session_before = snapshot
@@ -499,8 +497,10 @@ class _Run:
         core.sessions.set_luna_response(self.session_id, reply.response_id)
         if getattr(core.luna, "sticky_conversation", False):
             if reply.model.startswith("hermes/") and reply.response_id:
-                core.sessions.keep_hermes(self.session_id, self.speaker.id if self.speaker else None,
-                                          s.hermes.conversation_idle_s)
+                question = bool(self.session_id and reply.text.rstrip().endswith("?"))
+                if question:
+                    decision = replace(decision, outcome=Outcome.CLARIFY)
+                core.sessions.keep_hermes(self.session_id, s.hermes.conversation_idle_s, question=question)
             else:
                 core.sessions.clear_hermes(self.session_id)
         self._lap("luna", start)

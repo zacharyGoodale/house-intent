@@ -152,6 +152,8 @@ agents = ["conversation.jev_sam"]    # optional, for CLI --agent mapping</code><
 
       <h2 id="house-intent-toml">house_intent.toml</h2>
       <p>Use <code>house_intent.toml</code> to adjust Jev, Luna, Hermes, policy thresholds, memory limits, or request logging. You can also define custom <code>[[handoffs]]</code> that route domain-specific utterances directly to Hermes when your Hermes server has custom tools (such as dining reservations):</p>
+      <p>Each authenticated Home Assistant user has separate conversations. Within a conversation ID, anyone speaking can continue the earlier thread and answer pending confirmations. Speaker recognition personalizes the current turn. Start a new conversation for a separate history.</p>
+      <p>Hermes replies ending in a question mark request a follow-up from Assist. The thread stays open for the longer of <code>conversation_idle_s</code> and <code>policy.pending_ttl_s</code> (60 seconds by default). Ordinary replies use the idle setting. An explicit voice session still has its own lease.</p>
       <pre><code>[luna]
 persona = "Be warm, friendly and concise."
 household = "Two adults in Chicago."

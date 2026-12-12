@@ -270,6 +270,13 @@ def _decide(ctx: DecisionContext, av: AnswerView) -> Decision:
         if pending.kind == "pick" and len(named) == 1 and named[0] in pending.plan:
             return _complete(pending, named, av.noul(f"area__{named[0]}"))
 
+    # Editing a scene needs the agent. The local scene handler can only activate it.
+    if (intent.choice in ("activate_scene", "device_control", "general") and av.has("scene")
+            and av.choice("scene").choice in ctx.catalog.scene_options
+            and re.search(r"\b(?:edits?|modify|update|overwrite|redefine|save|when (?:we|i) say|"
+                          r"adjust .+? to (?:this|these|the current))\b", x.text, re.I)):
+        return _luna("luna/scene_edit", "scene_edit", intent_p)
+
     # 5, 6: unclear intent, general questions.
     needs_llm = av.noul("needs_llm")
     if intent_p < pol.intent_floor:
@@ -804,7 +811,15 @@ def _control_for(turn: Turn, s: str, confs: list[float]) -> Plan:
             raise _which_device(turn, "device_control/house", confs)
         return _plan_for_area(turn, device_type, None, confs, "house")
     if unresolved_pronoun:
-        raise _which_device(turn, "device_control/unspecified", confs)  # "set it to 50" with nothing recent (class 5)
+        missing = _which_device(turn, "device_control/unspecified", confs)
+        if (missing.decision.reply_key == "R_WHAT" and ctx.speaker_area in cat.areas
+                and row and row.groupable and row.action_question and av.has(row.action_question)
+                and (action := av.choice(row.action_question)).choice in ("brighten", "dim")
+                and p_of(action) >= turn.pol.act):
+            plan = _plan_for_area(turn, device_type, [ctx.speaker_area], confs, "area")
+            plan.force_confirm = True
+            return plan
+        raise missing
     return _plan_unspecified(turn, device_type, confs)
 
 

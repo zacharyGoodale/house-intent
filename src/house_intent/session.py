@@ -29,14 +29,11 @@ class SessionSnapshot:
 
 @dataclass
 class _Entry:
-    person: str | None = None
-    person_bound: bool = False
     pending: Pending | None = None
     recent_targets: list[str] = field(default_factory=list)
     recent_expires: float = 0.0
     luna_response_id: str | None = None
     hermes_expires: float = 0.0
-    hermes_person: str | None = None
     voice_expires: float = 0.0
     voice_mode: str = "simple"
     voice_ended: bool = False
@@ -50,19 +47,8 @@ class SessionStore:
         self._clock = clock
         self._entries: dict[str, _Entry] = {}
 
-    def bind_person(self, session_id: str | None, person: str | None) -> None:
-        """Discard another speaker's context while preserving the voice lease/mode."""
-        if not session_id:
-            return
-        e = self._entries.setdefault(session_id, _Entry())
-        if e.person_bound and e.person != person:
-            e = self._entries[session_id] = _Entry(
-                voice_expires=e.voice_expires, voice_mode=e.voice_mode, voice_ended=e.voice_ended)
-        e.person = person
-        e.person_bound = True
-
     def voice_control(self, session_id: str, action: str, mode: str = "simple") -> str:
-        """Bounded browser lease; identity partitioning belongs to the trusted bridge."""
+        """Bounded browser lease; each authenticated HA user has a separate store."""
         e = self._entries.setdefault(session_id, _Entry())
         if action == "end":
             self._entries[session_id] = _Entry(voice_ended=True)
@@ -125,28 +111,26 @@ class SessionStore:
             return
         self._entries.setdefault(session_id, _Entry()).luna_response_id = response_id
 
-    def hermes_response(self, session_id: str | None, person: str | None) -> str | None:
+    def hermes_response(self, session_id: str | None) -> str | None:
         """Expire the sticky conversation and its history together, using a monotonic idle clock."""
         e = self._entries.get(session_id or "")
         if e is None or not e.hermes_expires:
             return None
         if ((e.voice_expires and e.voice_expires <= self._clock())
-                or (e.hermes_expires <= self._clock() and e.voice_expires <= self._clock())
-                or e.hermes_person != person):
+                or (e.hermes_expires <= self._clock() and e.voice_expires <= self._clock())):
             self.clear_hermes(session_id)
             return None
         return e.luna_response_id
 
-    def keep_hermes(self, session_id: str | None, person: str | None, idle_s: float) -> None:
+    def keep_hermes(self, session_id: str | None, idle_s: float, *, question: bool = False) -> None:
         if not session_id:
             return
         e = self._entries.setdefault(session_id, _Entry())
         if e.voice_ended:
             return
-        e.hermes_expires = self._clock() + idle_s
+        e.hermes_expires = self._clock() + (max(idle_s, self.pending_ttl_s) if question else idle_s)
         if e.voice_expires > self._clock():
             e.voice_mode = "expert"
-        e.hermes_person = person
         # Agent-side changes cannot update Jev's device targets/clarifications reliably.
         e.pending = None
         e.recent_targets = []
@@ -155,5 +139,4 @@ class SessionStore:
         e = self._entries.get(session_id or "")
         if e is not None:
             e.hermes_expires = 0.0
-            e.hermes_person = None
             e.luna_response_id = None

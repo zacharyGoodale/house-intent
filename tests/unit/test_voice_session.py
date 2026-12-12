@@ -96,16 +96,19 @@ async def test_stream_emits_agent_text_result_done_in_sequence(bridge):
     assert text == events[-2][1]["reply"]
 
 
-def test_new_speaker_drops_previous_speakers_context_but_keeps_voice_lease():
+async def test_voice_followup_keeps_recent_target_across_speaker_labels(bridge):
+    client, core, ha = bridge
+    await client.post("/v1/conversation", json=payload(speaker_id="riley"), headers=AUTH)
+    core.jev._answers = {"intent": "device_control", "scope": "recent", "light_action": "turn_on"}
+    reply = await client.post("/v1/conversation", json=payload(text="Turn it on", speaker_id=None), headers=AUTH)
+    assert (await reply.json())["outcome"] == "executed"
+    assert ha.calls[-1].describe() == "light.turn_on light.alder {}"
+
+
+def test_voice_lease_expires():
     now = [0.0]
     store = SessionStore(clock=lambda: now[0])
-    store.voice_control("c", "start", "simple")  # starting a simple session itself starts clean
-    store.bind_person("c", "riley")
-    store.set_recent("c", ["light.alder"])
-    store.bind_person("c", "riley")
-    assert store.snapshot("c").recent_targets == ["light.alder"]  # same speaker keeps context
-    store.bind_person("c", "guest")
-    assert store.snapshot("c").recent_targets == []
+    store.voice_control("c", "start", "simple")
     assert store.voice_active("c")
     now[0] = 61
     assert not store.voice_active("c") and store.voice_mode("c") == "simple"
