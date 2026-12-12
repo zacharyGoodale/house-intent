@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hermes Voice and Astra | House Intent Docs</title>
+  <meta name="description" content="Configure GPT-6.3 Astra audio for Hermes, check model routing and privacy, and enable progressive tool discovery." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles.css" />
+  <link rel="stylesheet" href="../docs.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="../../" class="brand">House Intent</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../#routing">Routing</a>
+        <a href="../../#mcp">MCP</a>
+        <a href="../../#speech">Speech</a>
+        <a href="../" aria-current="page">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation">
+      <nav class="docs-nav-group">
+        <p class="docs-nav-label">Guides</p>
+        <ul class="docs-nav-list">
+          <li><a href="../">Getting started</a></li>
+          <li><a href="../home-assistant/">Home Assistant</a></li>
+          <li><a href="../voice-pipeline/">Voice pipeline</a></li>
+          <li><a href="./" aria-current="page">Hermes voice</a></li>
+          <li><a href="../mcp/">MCP setup</a></li>
+          <li><a href="../configuration/">Configuration</a></li>
+        </ul>
+      </nav>
+      <nav class="docs-nav-group docs-toc" aria-label="On this page">
+        <p class="docs-nav-label">On this page</p>
+        <ul class="docs-nav-list">
+          <li><a href="#routing">Model routing</a></li>
+          <li><a href="#audio">Audio and transcript</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a href="#install">Install and enable</a></li>
+          <li><a href="#tools">Progressive tool discovery</a></li>
+          <li><a href="#verify">Verify the trial</a></li>
+          <li><a href="#rollback">Disable or upgrade</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <article class="docs-content">
+      <h1>Hermes voice and Astra</h1>
+      <p class="docs-lead">Let Hermes hear how a request was spoken. In Astra mode, the model receives the current recording alongside the transcript, so it can use cues such as pace and rising intonation.</p>
+
+      <h2 id="routing">Which model handles a turn?</h2>
+      <p>Home Dash and voice satellites use Home Assistant Assist. A microphone starts at speech recognition. A keyboard starts at the intent stage. The following example uses Luna as the Hermes default and a separate Telegram override.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Input</th><th>Route</th><th>What Hermes receives</th></tr></thead>
+          <tbody>
+            <tr><td>Home command handled by Jev</td><td>House Intent</td><td>No handoff</td></tr>
+            <tr><td>Home Dash microphone or satellite with the audio adapter</td><td>Hermes handoff to GPT-6.3 Astra at low reasoning effort</td><td>Transcript and current audio</td></tr>
+            <tr><td>Home Dash keyboard or a provider that returns only text</td><td>Hermes handoff to the configured model, such as GPT-6 Luna</td><td>Text only</td></tr>
+            <tr><td>Telegram text</td><td>Direct to Hermes using the channel model, such as GPT-6.2 Sol</td><td>Telegram message</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>In Home Dash, Thinking mode requests an expert session. The microphone still goes through speech recognition first. The bridge checks the transcript for local exceptions such as supported schedule commands before handing the turn to Hermes.</p>
+
+      <h2 id="audio">How Astra uses audio and text</h2>
+      <p>After <a href="../voice-pipeline/#eou">end-of-utterance detection</a>, the speech service transcribes the original samples. For a voice handoff, the adapter sends one user message with the transcript as ordinary text followed by a WAV recording. There is no literal “Transcript” label on the text.</p>
+      <p>The instructions tell Astra that both inputs describe one request. The transcript defines the task. Astra can use intonation and pace to shape its reply and should ask before acting if it hears a conflict. This is a model instruction. Keep authorization and confirmation checks in the tools that perform actions.</p>
+
+      <h2 id="privacy">What leaves the home?</h2>
+      <div class="doc-warn"><p><strong>Shared microphones capture everyone nearby.</strong> Tell household members before enabling the trial. A recording may contain background speech. Tone and speaker recognition grant no permissions.</p></div>
+      <p>In Astra mode, the House Intent STT adapter passes the current audio to the authenticated private bridge. Only voice turns handed to Hermes send the recording onward to OpenAI. A tool loop may send the same recording more than once during a turn.</p>
+      <p>The adapter adds audio at the provider connection, keeping it out of Hermes conversation history. Transcripts, tool results, optional local speech capture and provider retention policies still apply. Use private, encrypted connections. Allow up to 2.56 MB of base64 audio plus metadata for a 60-second turn.</p>
+
+      <h2 id="install">Install and enable the trial</h2>
+      <p>Set up the <a href="../voice-pipeline/#assist-pipeline">House Intent STT and conversation entities</a> and <a href="../configuration/#house-intent-toml">Hermes fallback</a>. Use an authorized HA administrator with <code>allow_hermes</code> enabled. Confirm the Hermes OpenAI Codex provider has access to GPT-6.3 Astra.</p>
+      <p>The <a href="https://github.com/zacharyGoodale/house-intent/blob/main/deploy/hermes/voice.py">adapter installer</a> checks Hermes v0.21.5, upstream <code>749220ef</code>. Pin that version and back up the configuration. The installer expects a dedicated instance without an existing top-level <code>tools</code> section. Stop if the initial check fails.</p>
+      <p>From the repository root, check the container named <code>hermes</code> first.</p>
+      <pre><code>docker exec -i hermes python - check &lt; deploy/hermes/voice.py</code></pre>
+      <p>After the check succeeds, install the adapter and restart Hermes.</p>
+      <pre><code>docker cp deploy/hermes/voice.py hermes:/opt/hermes/house_voice.py
+docker exec hermes python house_voice.py install
+docker restart hermes</code></pre>
+      <p>In the private bridge configuration, edit the existing <code>[hermes]</code> section of <code>house_intent.toml</code>.</p>
+      <pre><code>[hermes]
+voice_mode = "astra"</code></pre>
+      <p>Restart the bridge. Install the matching Home Assistant component and restart Home Assistant. For later mode changes, restart the bridge and reload the integration so it detects the new mode.</p>
+
+      <h2 id="tools">Progressive tool discovery</h2>
+      <p>The installer also enables a compact tool catalog across the Hermes instance. Frequently used tools stay directly available. Hermes can find less common tools with <code>tool_search</code>, inspect their arguments with <code>tool_describe</code> and invoke them with <code>tool_call</code>.</p>
+      <p>The catalog listing has a 600-token budget. Browser, file, coding, delegation, vision and skill management tools load on demand. The skills index remains visible and <code>skill_view</code> loads individual instructions. Each platform controls its allowed tools. Discovery can add a model round when a request needs a deferred tool.</p>
+
+      <h2 id="verify">Verify the trial</h2>
+      <ol>
+        <li>Check the authenticated bridge response from <code>GET /v1/models</code> for <code>"hermes_voice": "astra"</code>.</li>
+        <li>Say “Hermes, repeat the word blueberry.” Look for <code>house_voice model=gpt-6.3-astra effort=low</code> in the Hermes agent log. The same entry includes the visible tool count.</li>
+        <li>Type the same request. Check that the configured text model answered without a new audio log entry.</li>
+        <li>Ask Hermes to find a file editing tool by name without running it. Check for a <code>tool_search</code> call.</li>
+      </ol>
+
+      <h2 id="rollback">Disable audio or upgrade Hermes</h2>
+      <p>Set <code>voice_mode = "text"</code>, restart the bridge and reload the HA integration. This leaves compact tool discovery enabled. To remove both changes, restore the original files and restart Hermes.</p>
+      <pre><code>docker exec hermes python house_voice.py restore
+docker restart hermes</code></pre>
+      <p>The adapter code lives in the container’s writable layer. Disable audio before replacing the container. Reapply the installer on a supported build and verify the audio handoff before turning the trial back on.</p>
+
+      <nav class="docs-pager" aria-label="Pagination">
+        <a href="../voice-pipeline/">
+          <span class="docs-pager-dir">Previous</span>
+          <span class="docs-pager-title">← Voice pipeline</span>
+        </a>
+        <a href="../mcp/" class="docs-pager-next">
+          <span class="docs-pager-dir">Next</span>
+          <span class="docs-pager-title">MCP setup →</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>House Intent</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../">Docs</a>
+        <a href="https://github.com/zacharyGoodale/house-intent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../docs.js"></script>
+</body>
+</html>

@@ -392,7 +392,7 @@
 /* Responsive */
 @media (max-width: 860px) {
   .docs-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding: 24px 0 64px;
   }

@@ -35,6 +35,7 @@
           <li><a href="../">Getting started</a></li>
           <li><a href="../home-assistant/">Home Assistant</a></li>
           <li><a href="./" aria-current="page">Voice pipeline</a></li>
+          <li><a href="../hermes-voice/">Hermes voice</a></li>
           <li><a href="../mcp/">MCP setup</a></li>
           <li><a href="../configuration/">Configuration</a></li>
         </ul>
@@ -48,6 +49,8 @@
           <li><a href="#bundled-speech">Bundled local speech (Mac)</a></li>
           <li><a href="#elevenlabs">ElevenLabs cloud voice</a></li>
           <li><a href="#assist-pipeline">Wire up the Assist pipeline</a></li>
+          <li><a href="#eou">End of utterance</a></li>
+          <li><a href="#astra">Hermes and Astra</a></li>
           <li><a href="#speaker-id">Speaker identification</a></li>
           <li><a href="#custom-server">Bring your own speech server</a></li>
           <li><a href="#troubleshooting">Troubleshooting</a></li>
@@ -343,6 +346,10 @@ SPEECH_TTS_VOICE=bm_daniel   # local fallback voice</code></pre>
       <p>Follow the <a href="https://github.com/zacharyGoodale/house-intent/blob/main/docs/speech.md#enable-on-apple-silicon">Mac setup instructions</a>. Set <code>SPEECH_EOU_HELPER</code> and <code>SPEECH_EOU_SILERO</code> to the executable and verified model paths. Restart speech and reload the updated integration. To turn the trial off, unset <code>SPEECH_EOU_HELPER</code> and repeat the restart and reload. Streamed replies have a separate setting.</p>
       <p>A future option is speculative transcription. The agent could prepare a draft while continuing to listen, discard it when speech resumes, and wait for the full command before taking action. The trial currently stops listening on an accepted signal.</p>
 
+      <h2 id="astra">Send voice and text to Hermes</h2>
+      <p>By default, Hermes receives a transcript. In the optional Astra trial, House Intent sends the transcript and the current recording to GPT-6.3 Astra through Hermes. The noise gate only affects the end detector. The recording contains the original Assist samples up to the stopping point.</p>
+      <p>Review <a href="../hermes-voice/">model routing, privacy and setup</a> before enabling audio for a shared microphone. Typed questions still use the configured text model.</p>
+
       <h2 id="speaker-id">Optional: Speaker identification</h2>
       <p>When using the bundled speech service, you can run an optional CPU Resemblyzer model in parallel with STT to identify which enrolled household member spoke. The House Intent integration passes <code>speaker_id</code> along with the transcript so requests like "what's on my calendar" know who asked.</p>
       <div class="doc-warn">
@@ -392,9 +399,9 @@ SPEECH_SPEAKER_MARGIN=0.10</code></pre>
           <span class="docs-pager-dir">Previous</span>
           <span class="docs-pager-title">← Home Assistant</span>
         </a>
-        <a href="../mcp/" class="docs-pager-next">
+        <a href="../hermes-voice/" class="docs-pager-next">
           <span class="docs-pager-dir">Next</span>
-          <span class="docs-pager-title">MCP setup →</span>
+          <span class="docs-pager-title">Hermes voice →</span>
         </a>
       </nav>
     </article>
