@@ -4,6 +4,19 @@ The default `[hermes]` setting is `voice_mode = "text"`. To try audio, set
 `voice_mode = "astra"` in that section of the bridge's private house_intent.toml.
 Use the Hermes fallback and the matching House Intent STT and conversation entities.
 
+## Hands-free follow-ups
+
+With House Intent STT and a satellite that supports Assist conversation continuation,
+the microphone reopens after a successful Hermes reply finishes playing. Anyone nearby
+can continue the same conversation without a wake word. Allow eight seconds to start
+speaking. If the microphone hears no speech, the adapter skips transcription. Background
+speech can keep the turn open. Once speech starts, the usual end-of-utterance detector
+and Assist recording limit apply. The eight seconds count toward that limit.
+
+The `voice_capture` log marks these turns with `hermes_followup` and records either
+`speech_start_ms` or a `followup_idle` endpoint on a full silent timeout. The dashboard
+and ordinary Jev answers keep their existing behavior.
+
 ## What leaves the home
 
 Assist still streams to local STT. During the trial the authenticated HA adapter also

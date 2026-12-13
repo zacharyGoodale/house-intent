@@ -6,7 +6,7 @@ import random
 import uuid
 from pathlib import Path
 from homeassistant.components import conversation
-from homeassistant.helpers import intent, device_registry, entity_registry
+from homeassistant.helpers import chat_session, intent, device_registry, entity_registry
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from .client import ServiceError, Transcript
@@ -164,7 +164,19 @@ class JevConversation(conversation.ConversationEntity):
             }
             # "ha_jev" is the pre-rename key; the home dashboard still reads it.
             response.async_set_speech(result["reply"], extra_data={"house_intent": metadata, "ha_jev": metadata})
-            return conversation.ConversationResult(response, cid, result["outcome"] == "clarify")
+            more = result["outcome"] == "clarify"
+            # Satellites can reach Hermes without a dashboard expert-mode lease.
+            # ESPHome starts the next pipeline after playback finishes.
+            if (getattr(user_input, "satellite_id", None) and result.get("agent") == "hermes"
+                    and result["outcome"] in ("answered", "clarify", "executed")):
+                session = chat_session.current_session.get()
+                if session and session.conversation_id == cid and self.entry.runtime_data.get("speech"):
+                    pending = self.entry.runtime_data.setdefault("hermes_followups", set())
+                    if cid not in pending:
+                        pending.add(cid)
+                        session.async_on_cleanup(lambda: pending.discard(cid))
+                    more = True
+            return conversation.ConversationResult(response, cid, more)
         except (ServiceError, KeyError, TypeError):
             response.async_set_error(intent.IntentResponseErrorCode.FAILED_TO_HANDLE, "The Jev voice service is unavailable or this user is not configured.")
             if partial_text:

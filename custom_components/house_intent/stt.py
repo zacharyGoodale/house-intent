@@ -2,9 +2,13 @@
 import asyncio
 import json
 import logging
+from dataclasses import replace
 from time import perf_counter
 
 from homeassistant.components import stt
+from homeassistant.components.assist_pipeline.vad import VoiceCommandSegmenter
+from homeassistant.helpers import chat_session
+from pymicro_vad import MicroVad
 from .client import EOU_FRAME, ServiceError, Transcript
 
 
@@ -22,10 +26,17 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class JevSTT(stt.SpeechToTextEntity):
     def __init__(self, entry):
         self.client = entry.runtime_data["speech"]
+        self.followups = entry.runtime_data.setdefault("hermes_followups", set())
         self.astra_audio = entry.runtime_data.get("astra_audio") is True
         self.eou_enabled = entry.runtime_data.get("eou_enabled") is True
         self._attr_name = "House Intent speech-to-text"
         self._attr_unique_id = entry.entry_id + "-stt"
+
+    @property
+    def audio_processing(self):
+        # Assist's external segmenter has a fixed 15 s timeout. Run the
+        # same segmenter here so we can extend only the recording limit.
+        return replace(super().audio_processing, requires_external_vad=False)
 
     @property
     def supported_languages(self):
@@ -58,6 +69,14 @@ class JevSTT(stt.SpeechToTextEntity):
         start = perf_counter()
         # Keep the original PCM even if the detector falls behind or disconnects.
         pcm = bytearray()
+        vad = MicroVad()
+        segmenter = VoiceCommandSegmenter(timeout_seconds=30.0)
+        checked = 0
+        session = chat_session.current_session.get()
+        waiting = bool(session and session.conversation_id in self.followups)
+        if waiting:
+            self.followups.remove(session.conversation_id)
+            metrics["hermes_followup"] = True
         sent = 0
         detector = None
         if self.eou_enabled:
@@ -69,6 +88,21 @@ class JevSTT(stt.SpeechToTextEntity):
                 if len(pcm) + len(chunk) > 60 * 16000 * 2:
                     raise ServiceError("Utterance exceeds 60 seconds")
                 pcm.extend(chunk)
+                # MicroVad consumes 10 ms of mono PCM16 at 16 kHz.
+                while checked + 320 <= len(pcm):
+                    checked += 320
+                    probability = vad.Process10ms(bytes(pcm[checked - 320:checked]))
+                    if waiting:
+                        if probability > segmenter.before_command_speech_threshold:
+                            metrics["speech_start_ms"] = checked // 32
+                            waiting = False
+                        elif checked >= 8 * 32000:
+                            metrics["endpoint"] = "followup_idle"
+                            return b""
+                    if not segmenter.process(0.01, probability):
+                        del pcm[checked:]
+                        metrics["stop_reason"] = "limit" if segmenter.timed_out else "silence"
+                        return bytes(pcm)
                 if detector is None:
                     continue
                 if detected.done():
@@ -107,6 +141,9 @@ class JevSTT(stt.SpeechToTextEntity):
             if not self.check_metadata(metadata):
                 raise ServiceError("Unsupported audio metadata")
             audio = await self._capture(stream, metrics)
+            if not audio and metrics.get("hermes_followup"):
+                metrics.update(status="idle", words=0)
+                return stt.SpeechResult("", stt.SpeechResultState.SUCCESS)
             start = perf_counter()
             try:
                 text = await self.client.transcribe(audio)

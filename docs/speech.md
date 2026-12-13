@@ -210,6 +210,7 @@ Compare `capture_ms` (wall time), `audio_ms` (original PCM duration) and `stt_ms
 The record includes status and, on success, word count. It omits text, audio and identity.
 An `eou` endpoint means HA accepted a signal at audio position `signal_ms` and
 kept another `lag_ms` of original audio. `assist` means normal completion with no signal.
+The adapter logs `stop_reason` as `silence` or `limit` when its segmenter ends capture.
 Other values explain fallback, including disabled detection, stale or late signals,
 backlog, timeout, HTTP refusal, invalid replies and disconnects.
 Compare timestamps with Assist pipeline traces for intent and playback stages and
@@ -219,9 +220,9 @@ so these metrics alone cannot verify a cutoff or measure the time saved on a liv
 
 ## Trial of noise-gated end-of-utterance detection
 
-The optional detector can end a recording before Home Assistant's **Finished speaking detection**
-timeout. Keep the satellite on **Default**. Assist continues to apply its own timeout while a
-separate authenticated WebSocket sends microphone audio to the Mac. Parakeet v3 still transcribes
+House Intent STT runs Home Assistant's voice command segmenter with a 30-second
+recording limit and the default 700 ms silence threshold. The satellite's **Finished
+speaking detection** selection does not override this threshold. A separate authenticated WebSocket sends microphone audio to the Mac. Parakeet v3 still transcribes
 the original recording once, through the point where listening stops. Speaker matching uses that
 same recording. The noise gate affects only the detector. The detector never sends text to Jev.
 
@@ -258,7 +259,7 @@ too late for Assist to use it.
 ### Disable or troubleshoot
 
 Remove or comment out `SPEECH_EOU_HELPER`, restart the speech service, and reload the
-integration. This restores normal Assist endpoint detection. Missing models, a busy detector,
+integration. The 30-second segmenter remains active. Missing models, a busy detector,
 a stale signal or an interrupted connection leave Assist listening normally. A cutoff that has
 already been accepted cannot be undone. To investigate one, note the time, room, what was said
 and which words the agent missed.

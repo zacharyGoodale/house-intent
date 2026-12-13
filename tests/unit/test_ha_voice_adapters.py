@@ -61,6 +61,8 @@ def modules(monkeypatch):
     module("homeassistant.config_entries", ConfigFlow=ConfigFlow, OptionsFlow=OptionsFlow)
     module("homeassistant.components")
     module("homeassistant.helpers")
+    module("homeassistant.helpers.chat_session", current_session=SimpleNamespace(get=lambda: None))
+    module("pymicro_vad", MicroVad=lambda: SimpleNamespace(Process10ms=lambda frame: float(any(frame))))
     module("homeassistant.components.conversation", ConversationEntity=ConversationEntity,
            AssistantContent=lambda **kwargs: SimpleNamespace(**kwargs),
            ConversationEntityFeature=SimpleNamespace(CONTROL=1),
@@ -69,7 +71,28 @@ def modules(monkeypatch):
         "AudioFormats": ["WAV"], "AudioCodecs": ["PCM"], "AudioBitRates": ["BITRATE_16"],
         "AudioSampleRates": ["SAMPLERATE_16000"], "AudioChannels": ["CHANNEL_MONO"],
         "SpeechResultState": ["SUCCESS", "ERROR"]}.items()}
-    module("homeassistant.components.stt", SpeechToTextEntity=Entity,
+    from dataclasses import dataclass
+
+    @dataclass
+    class Processing:
+        requires_external_vad: bool = True
+
+    class Segmenter:
+        before_command_speech_threshold = 0.2
+        def __init__(self, timeout_seconds):
+            self.frames = round(timeout_seconds * 100)
+            self.timed_out = False
+        def process(self, seconds, probability):
+            assert seconds == 0.01
+            self.frames -= 1
+            self.timed_out = self.frames == 0
+            return not self.timed_out
+
+    module("homeassistant.components.assist_pipeline")
+    module("homeassistant.components.assist_pipeline.vad", VoiceCommandSegmenter=Segmenter)
+    class SpeechEntity(Entity):
+        audio_processing = Processing()
+    module("homeassistant.components.stt", SpeechToTextEntity=SpeechEntity,
            SpeechResult=lambda text, state: SimpleNamespace(text=text, state=state), **enums)
     module("homeassistant.components.tts", TextToSpeechEntity=Entity,
            TTSAudioResponse=lambda extension, data_gen: SimpleNamespace(extension=extension, data_gen=data_gen))
@@ -438,3 +461,68 @@ async def test_astra_audio_only_on_negotiated_voice_turn(modules, enabled):
     assert sent[0]["speaker_id"] == "riley"
     await entity.async_process(user)
     assert "pcm16" not in sent[1]
+
+
+@pytest.mark.parametrize("satellite,agent,outcome,expected", [
+    ("assist_satellite.kitchen", "hermes", "answered", True),
+    ("assist_satellite.kitchen", "hermes", "error", False),
+    ("assist_satellite.kitchen", "jev", "executed", False),
+    (None, "hermes", "answered", False),
+])
+async def test_hermes_followup(modules, satellite, agent, outcome, expected):
+    class Remote:
+        async def request(self, path, **kwargs):
+            return dict(agent=agent, session_mode="simple", request_id="req", outcome=outcome,
+                        response_mode="speech", reply="Done.")
+        async def transcribe(self, audio):
+            assert len(audio) == 9 * 32000
+            return "hello"
+
+    entry = SimpleNamespace(entry_id="entry", runtime_data={"core": Remote(), "speech": Remote()})
+    entity = modules["conversation"].JevConversation(entry)
+    entity.hass = SimpleNamespace(data={"house_intent": {}})
+    entity.entity_id = "conversation.jev"
+    stt = modules["stt"].JevSTT(entry)
+    cleanup = []
+    session = SimpleNamespace(conversation_id="abc", async_on_cleanup=cleanup.append)
+    modules["stt"].chat_session.current_session.get = lambda: session
+    user = SimpleNamespace(text="Hermes hello", context=SimpleNamespace(user_id="user1"),
+                           conversation_id="abc", device_id=None, language="en",
+                           satellite_id=satellite, agent_id=entity.entity_id)
+    assert (await entity.async_process(user)).continue_conversation is expected
+    assert bool(stt.followups) is expected
+    if not expected:
+        return
+
+    async def audio(speak=False):
+        for i in range(900):
+            yield bytes([int(speak and i == 795)]) * 320
+
+    stt.check_metadata = lambda _: True
+    session.conversation_id = "other"
+    assert (await stt.async_process_audio_stream(None, audio())).text == "hello"
+    session.conversation_id = "abc"
+    silent = audio()
+    assert (await stt.async_process_audio_stream(None, silent)).text == ""
+    assert await anext(silent) == bytes(320)
+    assert not stt.followups
+    await entity.async_process(user)
+    assert (await stt.async_process_audio_stream(None, audio(True))).text == "hello"
+    await entity.async_process(user)
+    for callback in cleanup:
+        callback()
+    assert not stt.followups
+
+
+async def test_stt_limits_long_commands_without_truncating_at_15s(modules):
+    entity = modules["stt"].JevSTT(SimpleNamespace(entry_id="test", runtime_data={"speech": object()}))
+    assert not entity.audio_processing.requires_external_vad
+
+    async def stream():
+        for _ in range(31):
+            yield bytes([1]) * 32000
+
+    metrics = {}
+    assert len(await entity._capture(stream(), metrics)) == 30 * 32000
+    assert metrics["stop_reason"] == "limit"
+    assert metrics["audio_ms"] == 30000

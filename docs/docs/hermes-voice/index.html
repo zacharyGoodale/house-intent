@@ -73,6 +73,8 @@
       </div>
       <p>In Home Dash, Thinking mode requests an expert session. The microphone still goes through speech recognition first. The bridge checks the transcript for local exceptions such as supported schedule commands before handing the turn to Hermes.</p>
 
+      <p>With House Intent speech recognition, compatible Assist satellites reopen the microphone after Hermes finishes answering. Anyone nearby can continue the conversation without a wake word. You have eight seconds to start speaking. Once speech starts, the usual pause detection and overall recording limit apply. Background speech can start a follow-up too.</p>
+
       <h2 id="audio">How Astra uses audio and text</h2>
       <p>After <a href="../voice-pipeline/#eou">end-of-utterance detection</a>, the speech service transcribes the original samples. For a voice handoff, the adapter sends one user message with the transcript as ordinary text followed by a WAV recording. There is no literal “Transcript” label on the text.</p>
       <p>The instructions tell Astra that both inputs describe one request. The transcript defines the task. Astra can use intonation and pace to shape its reply and should ask before acting if it hears a conflict. This is a model instruction. Keep authorization and confirmation checks in the tools that perform actions.</p>
