@@ -49,9 +49,9 @@ class BuiltRequest:
 # ---- fixed text (§5.4) ------------------------------------------------------------------------
 def _intent(u: str, pending: bool, calendar: bool = False, handoffs: Sequence[Handoff] = ()) -> dict:
     criteria: dict[str, Any] = {
-        "device_control": "Change a device in this home: lights, plugs or switches, air conditioning (AC), thermostats, room temperature, blinds, speakers or TV (play, pause, volume, app), do-not-disturb, automations, locks. Includes implied requests such as 'it's too dark in here' or 'louder', and any request that names a device from `home.devices`, even when that name contains a word like 'play' or 'mode'.",
+        "device_control": "Change a device in this home: lights, plugs or switches, air conditioning (AC), thermostats, room temperature, blinds, speakers or TV (play, pause, volume, app), do-not-disturb, automations, locks. Whole-house actions without a named preset are device control. Explicit device kinds in multiple rooms are also device control. Includes implied requests such as 'it's too dark in here' or 'louder', and any request that names a device from `home.devices`, even when that name contains a word like 'play' or 'mode'.",
         "device_query": "Ask about the current state of something in this home without changing it: whether a light or routine is on, whether a door is locked or open, blind position, what is playing, motion, power use, next alarm or timer, sunrise or sunset time. Includes indoor or room temperature, thermostat target/setpoint, heating/cooling mode, and whether the AC is on. Bare temperature inquiries mean indoor temperature; outdoor temperature belongs to weather.",
-        "activate_scene": "Activate a named scene, mood, mode, routine or preset, such as 'reading mode', 'game night' or 'evening in the study'. A name from `home.scenes` said on its own, or with a room, is this.",
+        "activate_scene": "Explicitly or implicitly activate a named scene, mood, mode, routine or preset, such as 'reading mode', 'game night' or 'evening in the study'. A name from `home.scenes` said on its own, or with matching room names, is this. Prefer the preset when both its name and its exact set of rooms are specified.",
         "list_add": "Add an item to a shopping or to-do list.",
         "list_read": "Read out a shopping or to-do list.",
         "date": {"what": "Ask for the current local day of the week or calendar date, including both together: what day is it, what is today's date. Answered directly from the local clock.",
@@ -81,7 +81,7 @@ def _noul(text: Any) -> dict:  # a string, or a structured object (TypeSafe: que
 
 
 def _device_type(u: str, table: caps.CapabilityTable) -> dict:
-    return {"type": "choice", "instructions": f"Which kind of device does {u} act on or ask about?",
+    return {"type": "choice", "instructions": f"Which kind of device does {u} act on or ask about? Use other for unlisted appliances.",
             "criteria": table.device_types()}
 
 
@@ -177,9 +177,9 @@ def _number_noul(i: int) -> dict:
 
 def _weather_when(u: str) -> dict:
     return _choice(f"Which time does the weather question in {u} ask about?", {
-        "now": "explicit current conditions: now, currently, current temperature; humidity",
+        "now": "current conditions, humidity, or a general weather question with no time specified",
         "next_hours": "the next few hours, this afternoon, later",
-        "today": "today, or a temperature question with no explicit time: give today's high and low plus rain chance",
+        "today": "today, daily forecast, high or low",
         "tonight": None,
         "tomorrow": None, "this_week": None, "elsewhere": "a place other than home", "none": None})
 
@@ -292,7 +292,7 @@ def build_request(ctx: RequestContext, restrict: Mapping[str, list[str]] | None 
             for a in cat.areas.values():
                 q[f"{prefix}area__{a.id}"] = _area_noul(u, a.name, a.aliases)
             q[prefix + "target"] = _choice(
-                {"question": f"Which single listed device is {u} about?",
+                {"question": f"Which single listed device is {u} about? Identify the named hardware, even when it cannot perform the requested action.",
                  "none_when": "no specific device is named, several are, or only a room is named",
                  "not_for": "a generic word such as 'music', 'the lights', 'the speaker' or 'volume' that describes a "
                             "kind of device or content; a device is named only by its own name, alias or a "
@@ -300,7 +300,7 @@ def build_request(ctx: RequestContext, restrict: Mapping[str, list[str]] | None 
                 {**{t: cat.descriptor(t) for t in target_opts}, "none": "no single listed device"})
             allowed_scenes = set(cat.scene_options_for(text))
             q[prefix + "scene"] = _choice(
-                f"Which scene, mode, routine or preset does {u} ask to activate? The room may be said separately ('reading mode in the study').",
+                f"Which scene, mode, routine or preset does {u} ask to activate? The room may be said separately ('reading mode in the study'). Prefer a name matching both the spoken room and mode over a broader area preset.",
                 {**{s: cat.descriptor(s) for s in scene_opts if s in allowed_scenes}, "none": "no listed scene fits"})
             for qid, row in cat.caps.action_questions().items():
                 q[prefix + qid] = _action_choice(u, row)
@@ -317,7 +317,7 @@ def build_request(ctx: RequestContext, restrict: Mapping[str, list[str]] | None 
             q["source"] = _choice(f"Which app or source does {U} ask to open on the TV?",
                                   {**{s: None for s in cat.sources}, "none": None})
         if cat.todo_lists:
-            q["todo_list"] = _choice(f"Which list does {U} refer to?",
+            q["todo_list"] = _choice(f"Which list is named in {U}? Match a list by purpose even if its exact name is omitted.",
                                      {**{t: cat.descriptor(t) for t in cat.todo_lists}, "none": "no list named"})
         q["weather_when"] = _weather_when(U)
         if ctx.memory_options:  # --- memory (memory.py): which note "forget …" means

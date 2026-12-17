@@ -750,6 +750,13 @@ def _control(turn: Turn) -> Plan:
             results.append(_Reading(option, p, stop=s))
     chosen, mass = _choose(results, turn.pol.clarify_min_p)
     if chosen.stop is not None:
+        # Reweighting can erase a named reading when no catalog entry matches.
+        # Give a specific failure instead of asking for the entire command again.
+        if (chosen.stop.decision.reply_key == "R_WHAT" and scope.choice == "one_named"
+                and p_of(scope) >= turn.pol.none_confident and turn.av.has("target")
+                and target_probs(turn).get("none", 0.0) >= turn.pol.none_confident
+                and not turn.ctx.extraction.anaphor and not _word_ids(turn)):
+            raise _stop_unsupported("R_NO_DEVICE", "device_control/no_such_device")
         raise chosen.stop
     plan: Plan = chosen.value
     plan.confs.append(mass)
@@ -1022,6 +1029,13 @@ def _plan_unspecified(turn: Turn, device_type: str | None, confs: list[float]) -
             if len(targets) != 1:
                 raise _which_device(turn, route, confs)
         else:
+            # Don't redirect an unsupported command to a different player just
+            # because it is playing or is the room default.
+            named, _ = named_target(turn)
+            if (named is not None and cat.entities[named].domain in domains
+                    and action is not None and action.feature and not capable([named])
+                    and named_by_utterance(cat, named, ctx.extraction.text) is True):
+                raise _stop_unsupported("R_CANT", route, name=cat.name(named))
             playing = [p for p in playing_players(cat, ctx.states) if capable([p])]
             default = (cat.defaults.transport_player or {}).get(ctx.speaker_area or "")
             if len(playing) == 1:

@@ -522,3 +522,23 @@ async def test_naming_an_offered_room_answers_a_room_question():
     assert d.outcome == Outcome.EXECUTED
     assert calls_of(d) == [("light", "turn_off", ["light.kitchen_amber_lamp", "light.pendant_lower",
                                                   "light.pendant_upper"], {})]
+
+
+@pytest.mark.parametrize("named,reply", [(0.9, "R_NO_DEVICE"), (0.60, "R_NO_DEVICE"), (0.59, "R_WHAT")])
+async def test_missing_named_device_after_scope_reweighting(named, reply):
+    d, _ = await decide_for("start the vacuum", {
+        **CONTROL, "device_type": "switch", "target": "none",
+        "scope": {"one_named": named, "unspecified": 1 - named},
+    }, speaker_area="bedroom")
+    assert d.reply_key == reply
+    assert not d.calls
+
+
+async def test_unsupported_named_player_does_not_fall_back_to_room_speaker():
+    d, _ = await decide_for("pause the radio", {
+        **CONTROL, "device_type": "media_player", "media_action": "media_pause",
+        "target": {"media_player.demo_bedroom_radio": 0.49, "none": 0.51},
+        "scope": {"one_named": 0.5, "area": 0.14, "unspecified": 0.36},
+    }, speaker_area="bedroom")
+    assert d.reply_key == "R_CANT"
+    assert not d.calls
